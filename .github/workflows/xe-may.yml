@@ -1,0 +1,35 @@
+name: APK xe may
+on:
+  workflow_dispatch:
+  push:
+    branches: [xe-may]
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
+        with:
+          packages: platform-tools
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
+      - name: Fetch runtime libraries from the upstream releases
+        run: |
+          base=https://github.com/PimpinPumpkin/Vela/releases/download
+          mkdir -p core/libs app/libs
+          for f in osmand-java.jar osmand-shared-jvm.jar gnu-trove-osmand.jar kxml2-vela.jar; do
+            curl -fSL -o "core/libs/$f" "$base/obf-runtime/$f"
+          done
+          v=$(sed -n 's/^vela.cronetVersion=//p' gradle.properties)
+          curl -fSL -o "app/libs/cronet-$v.aar" "$base/cronet-runtime/cronet-$v.aar"
+          curl -fSL -o app/libs/sherpa-onnx-1.13.3.aar "$base/tts-runtime/sherpa-onnx-1.13.3.aar"
+      - run: ./gradlew :app:assembleRelease --no-daemon
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: vela-xe-may-apk
+          path: app/build/outputs/apk/release/*.apk

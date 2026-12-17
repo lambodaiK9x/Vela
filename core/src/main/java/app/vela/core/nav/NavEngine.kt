@@ -140,6 +140,7 @@ object NavEngine {
         return when (mode) {
             TravelMode.WALK -> (8.0 + 1.8 * acc).coerceIn(15.0, 50.0)
             TravelMode.BICYCLE -> (12.0 + 1.9 * acc).coerceIn(18.0, 55.0)
+            TravelMode.MOTORCYCLE -> (15.0 + 1.9 * acc).coerceIn(22.0, 65.0)
             else -> (18.0 + 2.0 * acc).coerceIn(24.0, 70.0)
         }
     }
@@ -150,6 +151,7 @@ object NavEngine {
         val cap = when (mode) {
             TravelMode.WALK -> 60.0
             TravelMode.BICYCLE -> 75.0
+            TravelMode.MOTORCYCLE -> 90.0
             else -> 110.0
         }
         return (offRouteM * 2.0).coerceAtMost(cap)

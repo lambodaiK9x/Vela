@@ -66,6 +66,7 @@ object DirectionsPb {
             TravelMode.BICYCLE -> 1
             TravelMode.WALK -> 2
             TravelMode.TRANSIT -> 3
+            TravelMode.MOTORCYCLE -> error("Google is never asked for a motorbike route")
         }
         val drive = mode == TravelMode.DRIVE
         val fitted = RequestShape.fitDirections(template, listOf(origin) + waypoints + destination)

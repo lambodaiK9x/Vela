@@ -83,6 +83,7 @@
     <string name="settings_mode_driving">Driving</string>
     <string name="settings_mode_walking">Walking</string>
     <string name="settings_mode_cycling">Cycling</string>
+    <string name="settings_mode_motorbike">Motorbike</string>
     <string name="settings_mode_transit">Transit</string>
     <string name="settings_vibrate_hint">Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel. Set it per travel mode (e.g. on for cycling and walking, off while driving).</string>
     <string name="settings_keep_screen_on">Keep screen on while navigating</string>
@@ -590,6 +591,7 @@
     <string name="place_mode_transit">Transit</string>
     <string name="place_mode_walk">Walk</string>
     <string name="place_mode_bike">Bike</string>
+    <string name="place_mode_motorbike">Motorbike</string>
     <string name="place_finding_route">Finding the best route…</string>
     <string name="place_start">Start</string>
     <string name="place_steps">Steps</string>

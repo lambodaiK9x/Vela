@@ -91,6 +91,7 @@ object RouteGeometry {
         TravelMode.BICYCLE -> "routed-bike"
         TravelMode.WALK -> "routed-foot"
         TravelMode.TRANSIT -> null
+        TravelMode.MOTORCYCLE -> null // OSRM has no motorbike profile
     }
 
     /** Path-following polyline for origin→dest in [mode], or null on any failure. */
