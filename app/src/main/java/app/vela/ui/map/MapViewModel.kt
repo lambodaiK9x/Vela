@@ -8347,7 +8347,8 @@ class MapViewModel @Inject constructor(
                         TravelMode.TRANSIT -> transitTrips(origin, dest, timeMode, timeEpochSec).firstOrNull()?.durationText?.let(::transitChipText)
                         // One number: not the whole route build (the matcher, the tiles, the turn-ban probes).
                         TravelMode.DRIVE -> dataSource.driveEta(origin, dest, stops, avoidTolls, avoidHighways, avoidFerries)?.let { formatDuration(it) }
-                        else -> shownDuration(dataSource.directions(origin, dest, m, stops, avoidTolls, avoidHighways, avoidFerries))?.let { formatDuration(it) }
+                        // urgent: a motorbike chip is the open router's time alone, never a SerpApi search.
+                        else -> shownDuration(dataSource.directions(origin, dest, m, stops, avoidTolls, avoidHighways, avoidFerries, urgent = m == TravelMode.MOTORCYCLE))?.let { formatDuration(it) }
                     }
                 }.getOrNull() ?: continue
                 publishModeEta(key, m, eta)

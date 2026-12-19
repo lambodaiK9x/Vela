@@ -214,6 +214,9 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             onCheckedChange = { app.vela.ui.BikeSafe.set(context, it) },
             hint = stringResource(R.string.settings_bike_safe_hint),
         )
+        // Motorbike route that follows Google's, through a SerpApi key the person pastes.
+        GroupDivider()
+        SerpApiRow()
         GroupDivider()
         ToggleRow(
             label = stringResource(R.string.settings_prefer_buttons),

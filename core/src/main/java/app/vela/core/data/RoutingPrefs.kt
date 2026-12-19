@@ -11,6 +11,10 @@ object RoutingPrefs {
      *  Off = the plain fastest bike route from OSRM. Default on, like Google's bike routing. */
     @Volatile var bikeSafe: Boolean = true
 
+    /** The person's SerpApi key (Settings, Navigation). Empty = off. With one, a motorbike trip's
+     *  route follows Google's two-wheeler route ([SerpApiGuide]); a reroute never asks SerpApi. */
+    @Volatile var serpApiKey: String = ""
+
     /** The route chooser's sticky avoid toggles (drive only). The NAV SESSION reads these for its
      *  own fetches (reroutes, rechecks, added stops, route naming): they used to call directions()
      *  with the defaults, so a reroute on a drive planned with Avoid tolls could put the tolls

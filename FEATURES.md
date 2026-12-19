@@ -181,6 +181,12 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
 - Walking uses the open foot router, its sidewalks named after their streets from the map, and a
   crossing between two sidewalks is no turn. A walk started a corner or two along says nothing of
   the corners behind. "Bike routes prefer bike lanes and quiet streets" is on by default.
+- Motorbike route from Google: with a SerpApi key pasted in Settings, Navigation, a motorbike trip
+  follows Google's two-wheeler route. The open router (Valhalla, motorcycle costing) is driven
+  through the points of Google's steps and names the turns itself; Google's time is shown. It costs
+  one SerpApi search per planned trip, none for the mode-time chips, and none for a reroute: leaving
+  the route makes Vela work out a new one on the open router. If the open router's line does not
+  match Google's length, its own route is listed instead. "Check key" shows the searches left.
 - Ride a GPX track: open or share a `.gpx` file with Vela and the trip to its end follows the
   track with spoken turns, drawn solid with the whole track shown in purple and a green pin at
   its start. The voice says "Go to the start of the route", "Route started", "Left the route"

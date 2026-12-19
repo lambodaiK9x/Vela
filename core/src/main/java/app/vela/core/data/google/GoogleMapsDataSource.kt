@@ -993,13 +993,8 @@ class GoogleMapsDataSource @Inject constructor(
     ): List<Route> {
         // Motorbike: Valhalla motorcycle (no highways, no trails, capped top speed).
         // No fallback to car routers to avoid putting motorbikes on expressways.
-        if (mode == TravelMode.MOTORCYCLE) return io {
-            app.vela.core.data.ValhallaRouter.route(
-                http, listOf(origin) + waypoints + destination, alternates = waypoints.isEmpty(),
-                tries = if (urgent) 1 else app.vela.core.data.OpenServiceDials.valhallaTries(),
-                motorcycle = true, headingDeg = departBearingDeg,
-            )
-        }.map(app.vela.core.nav.Heading::bareDeparture)
+        if (mode == TravelMode.MOTORCYCLE) return motorcycleRoutes(origin, destination, waypoints, urgent, departBearingDeg, behind)
+            .map(app.vela.core.nav.Heading::bareDeparture)
         // A GPX track being ridden answers bicycle trips to its end, reroutes included (TrackRide).
         if (mode == TravelMode.BICYCLE) app.vela.core.data.TrackRide.routeFor(http, destination, waypoints)?.let { return it }
         // A departure that names no road says which way to set off ("Head west"), on foot above all.
@@ -1018,6 +1013,34 @@ class GoogleMapsDataSource @Inject constructor(
                 android.util.Log.i("VelaDirections", "ends: ${rs.joinToString { "${it.source} ${it.polyline.lastOrNull()?.distanceTo(destination)?.toInt()} m" }} from the pin")
             }
         }
+    }
+
+    /**
+     * The motorbike routes for a trip: the open router's motorcycle route(s) and, for a planning
+     * fetch while a SerpApi key is set, Google's two-wheeler route driven by the open router
+     * ([app.vela.core.data.SerpApiGuide]) at the head of the list. A reroute (urgent, a heading, or
+     * the road just driven), a trip with stops and the mode-time chips never ask SerpApi: they
+     * route from where the rider is, on the open router alone.
+     */
+    private suspend fun motorcycleRoutes(
+        origin: LatLng, destination: LatLng, waypoints: List<LatLng>,
+        urgent: Boolean, departBearingDeg: Double?, behind: List<LatLng>,
+    ): List<Route> = coroutineScope {
+        val tries = if (urgent) 1 else app.vela.core.data.OpenServiceDials.valhallaTries()
+        val plain = async(Dispatchers.IO) {
+            app.vela.core.data.ValhallaRouter.route(
+                http, listOf(origin) + waypoints + destination, alternates = waypoints.isEmpty(),
+                tries = tries, motorcycle = true, headingDeg = departBearingDeg,
+            )
+        }
+        val key = RoutingPrefs.serpApiKey
+        val planning = !urgent && departBearingDeg == null && behind.isEmpty() && waypoints.isEmpty()
+        if (key.isBlank() || !planning) return@coroutineScope plain.await()
+        val guided = withContext(Dispatchers.IO) {
+            runCatching { app.vela.core.data.SerpApiGuide.route(http, key, origin, destination, tries) }.getOrNull()
+        }
+        val rest = plain.await()
+        if (guided == null) rest else listOf(guided) + rest.filterNot { app.vela.core.data.SerpApiGuide.sameLine(it, guided) }
     }
 
     /** The routers' answers for one fetch as trip lines ([app.vela.core.diag.TripLines]): a `K`
