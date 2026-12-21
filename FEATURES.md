@@ -181,6 +181,12 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
 - Walking uses the open foot router, its sidewalks named after their streets from the map, and a
   crossing between two sidewalks is no turn. A walk started a corner or two along says nothing of
   the corners behind. "Bike routes prefer bike lanes and quiet streets" is on by default.
+- Motorbike trips are planned on the open router's motor scooter profile, which uses the roads
+  the map data open to scooters. No car router is used for them. Settings, Navigation,
+  Motorbike route sets the top speed (45 to 70 km/h, 45 by default) and whether main roads are
+  avoided, normal or preferred. The top speed is also the speed above which a road is avoided, so
+  a higher number changes which roads a route uses and not only its time. A change applies to the
+  next route, reroutes included.
 - Ride a GPX track: open or share a `.gpx` file with Vela and the trip to its end follows the
   track with spoken turns, drawn solid with the whole track shown in purple and a green pin at
   its start. The voice says "Go to the start of the route", "Route started", "Left the route"

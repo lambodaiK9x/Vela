@@ -991,6 +991,15 @@ class GoogleMapsDataSource @Inject constructor(
         behind: List<LatLng>,
         turnRound: app.vela.core.data.TurnRoundVerdict?,
     ): List<Route> {
+        // Motorbike: Valhalla's motor_scooter profile (top speed and primary-road setting from
+        // Settings). No fallback to car routers to avoid putting motorbikes on expressways.
+        if (mode == TravelMode.MOTORCYCLE) return io {
+            app.vela.core.data.ValhallaRouter.route(
+                http, listOf(origin) + waypoints + destination, alternates = waypoints.isEmpty(),
+                tries = if (urgent) 1 else app.vela.core.data.OpenServiceDials.valhallaTries(),
+                motorbike = true, headingDeg = departBearingDeg,
+            )
+        }.map(app.vela.core.nav.Heading::bareDeparture)
         // A GPX track being ridden answers bicycle trips to its end, reroutes included (TrackRide).
         if (mode == TravelMode.BICYCLE) app.vela.core.data.TrackRide.routeFor(http, destination, waypoints)?.let { return it }
         // A departure that names no road says which way to set off ("Head west"), on foot above all.
@@ -2616,6 +2625,7 @@ class GoogleMapsDataSource @Inject constructor(
      *  its turns named from the map tiles (LineNamer), else the open router snapped through it,
      *  else Google's abbreviated steps so nav still works. */
     override suspend fun nameRoute(route: Route, origin: LatLng, destination: LatLng, mode: TravelMode, avoidTolls: Boolean, avoidHighways: Boolean, avoidFerries: Boolean, departBearingDeg: Double?, urgent: Boolean): Route {
+        if (mode == TravelMode.MOTORCYCLE) return route // never renamed or rebuilt from car data
         val named = nameRoutePlain(route, origin, destination, mode, avoidTolls, avoidHighways, avoidFerries, departBearingDeg, urgent)
         return if (mode == TravelMode.DRIVE) io { withLotTurn(onLine(named), urgent) } else named
     }
@@ -2763,6 +2773,7 @@ class GoogleMapsDataSource @Inject constructor(
         // crossings and double-backs (measured +20-110% on Davis, Sacramento and Dhaka walks). Only
         // the walking branch of directions() asks, to see whether Google's walk is much shorter.
         if (mode == TravelMode.WALK && !walkCompare) return emptyList()
+        if (mode == TravelMode.MOTORCYCLE) return emptyList() // never ask Google for a car route
         session.ensure()
         val cal = calibration.current()
         val pb = DirectionsPb.build(

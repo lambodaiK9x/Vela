@@ -11,6 +11,18 @@ object RoutingPrefs {
      *  Off = the plain fastest bike route from OSRM. Default on, like Google's bike routing. */
     @Volatile var bikeSafe: Boolean = true
 
+    /**
+     * Motorbike trips use the open router's motor_scooter profile, tuned by two settings
+     * (Settings, Navigation). The top speed, km/h from 20 to 120: besides setting the time, it is
+     * the speed above which a road counts as too fast to take, so a higher number lets a route use
+     * faster roads. And how willing the rider is to use primary roads, 0 to 1. The defaults are
+     * the profile's own (45 km/h, 0.5). Every motorbike request reads them, reroutes included.
+     */
+    @Volatile var motorbikeTopKph: Int = MOTORBIKE_TOP_KPH_DEFAULT
+    @Volatile var motorbikePrimary: Double = MOTORBIKE_PRIMARY_DEFAULT
+    const val MOTORBIKE_TOP_KPH_DEFAULT = 45
+    const val MOTORBIKE_PRIMARY_DEFAULT = 0.5
+
     /** The route chooser's sticky avoid toggles (drive only). The NAV SESSION reads these for its
      *  own fetches (reroutes, rechecks, added stops, route naming): they used to call directions()
      *  with the defaults, so a reroute on a drive planned with Avoid tolls could put the tolls

@@ -214,6 +214,9 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             onCheckedChange = { app.vela.ui.BikeSafe.set(context, it) },
             hint = stringResource(R.string.settings_bike_safe_hint),
         )
+        // Motorbike route: top speed and primary-road setting of the motor_scooter profile.
+        GroupDivider()
+        MotorbikeRow()
         GroupDivider()
         ToggleRow(
             label = stringResource(R.string.settings_prefer_buttons),
@@ -567,9 +570,10 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             // The ROOT swallows bare LEFT/RIGHT (SettingsScaffold), so this horizontal row drives
             // its OWN LEFT/RIGHT via FocusRequesters - requestFocus (not moveFocus) never clears at
             // the ends, and consuming the key stops it reaching the root swallow.
-            val chipFocus = remember { List(4) { FocusRequester() } }
+            val chipFocus = remember { List(5) { FocusRequester() } }
             listOf(
                 TravelMode.DRIVE to stringResource(R.string.settings_mode_driving),
+                TravelMode.MOTORCYCLE to stringResource(R.string.settings_mode_motorbike),
                 TravelMode.WALK to stringResource(R.string.settings_mode_walking),
                 TravelMode.BICYCLE to stringResource(R.string.settings_mode_cycling),
                 TravelMode.TRANSIT to stringResource(R.string.settings_mode_transit),

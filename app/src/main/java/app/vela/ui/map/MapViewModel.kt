@@ -8333,7 +8333,7 @@ class MapViewModel @Inject constructor(
         val known = modeEtaCache[key].orEmpty()
         // Drive from Google's reply alone (MapDataSource.driveEta), the open router's modes next;
         // transit last because it is a hidden-WebView page load.
-        val missing = listOf(TravelMode.DRIVE, TravelMode.WALK, TravelMode.BICYCLE, TravelMode.TRANSIT)
+        val missing = listOf(TravelMode.DRIVE, TravelMode.MOTORCYCLE, TravelMode.WALK, TravelMode.BICYCLE, TravelMode.TRANSIT)
             .filter { it != except && it !in known }
             .filter { it != TravelMode.TRANSIT || app.vela.core.data.RoutingPrefs.googleTraffic || googleOff() } // a Google page load, unless the planner answers
             .filter { ModeEtaDials.on(it) } // a mode's dial can turn its prefetch off

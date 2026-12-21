@@ -72,6 +72,7 @@ object ModeEtaDials {
         TravelMode.WALK -> "modeEtaWalk"
         TravelMode.BICYCLE -> "modeEtaBike"
         TravelMode.TRANSIT -> "modeEtaTransit"
+        TravelMode.MOTORCYCLE -> "modeEtaMotorcycle"
     }
 
     fun on(mode: TravelMode, t: TuneRead = AppTune::value): Boolean = t.switch(key(mode), true)

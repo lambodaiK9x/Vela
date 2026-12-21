@@ -83,6 +83,16 @@
     <string name="settings_mode_driving">Driving</string>
     <string name="settings_mode_walking">Walking</string>
     <string name="settings_mode_cycling">Cycling</string>
+    <string name="settings_mode_motorbike">Motorbike</string>
+    <string name="settings_motorbike_title">Motorbike route</string>
+    <string name="settings_motorbike_hint">Motorbike trips use the open router\'s motor scooter profile. The top speed is also the speed above which a road counts as too fast to take, so a higher number lets a route use faster roads. It changes the route, not only the time.</string>
+    <string name="settings_motorbike_speed">Top speed</string>
+    <string name="settings_motorbike_speed_default">%1$d km/h (default)</string>
+    <string name="settings_motorbike_speed_value">%1$d km/h</string>
+    <string name="settings_motorbike_primary">Main roads</string>
+    <string name="settings_motorbike_primary_less">Avoid main roads</string>
+    <string name="settings_motorbike_primary_normal">Normal (default)</string>
+    <string name="settings_motorbike_primary_more">Prefer main roads</string>
     <string name="settings_mode_transit">Transit</string>
     <string name="settings_vibrate_hint">Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel. Set it per travel mode (e.g. on for cycling and walking, off while driving).</string>
     <string name="settings_keep_screen_on">Keep screen on while navigating</string>
@@ -590,6 +600,7 @@
     <string name="place_mode_transit">Transit</string>
     <string name="place_mode_walk">Walk</string>
     <string name="place_mode_bike">Bike</string>
+    <string name="place_mode_motorbike">Motorbike</string>
     <string name="place_finding_route">Finding the best route…</string>
     <string name="place_start">Start</string>
     <string name="place_steps">Steps</string>

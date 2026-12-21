@@ -1,6 +1,6 @@
 package app.vela.core.model
 
-enum class TravelMode { DRIVE, WALK, BICYCLE, TRANSIT }
+enum class TravelMode { DRIVE, WALK, BICYCLE, TRANSIT, MOTORCYCLE }
 
 enum class ManeuverType {
     DEPART, ARRIVE, CONTINUE, STRAIGHT,

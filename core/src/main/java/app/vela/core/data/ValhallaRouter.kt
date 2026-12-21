@@ -54,14 +54,32 @@ object ValhallaRouter {
     private const val USE_ROADS = 0.1
     private const val USE_HILLS = 0.5
     private const val BICYCLE_TYPE = "Hybrid"
+    /** The motor_scooter profile accepts a top speed from 20 to 120 km/h. */
+    internal const val SCOOTER_MIN_KPH = 20
+    internal const val SCOOTER_MAX_KPH = 120
 
     private val json = Json { ignoreUnknownKeys = true }
 
-    /** Safety-weighted bicycle route(s) through [points] (origin, stops, destination). Alternates
-     *  only for a plain origin-to-destination trip, like OSRM. Empty on any failure. */
-    fun route(http: OkHttpClient, points: List<LatLng>, alternates: Boolean, tries: Int = OpenServiceDials.valhallaTries()): List<Route> {
-        if (points.size < 2) return emptyList()
-        val body = buildJsonObject {
+    /**
+     * The motor_scooter options for the rider's two settings ([RoutingPrefs.motorbikeTopKph],
+     * [RoutingPrefs.motorbikePrimary]): the top speed kept to what the profile accepts, and the
+     * willingness to ride primary roads kept between 0 and 1. A value that is not a number is the default.
+     */
+    internal fun scooterOptions(topKph: Int, usePrimary: Double): Pair<Int, Double> =
+        topKph.coerceIn(SCOOTER_MIN_KPH, SCOOTER_MAX_KPH) to
+            (usePrimary.takeIf { it.isFinite() } ?: RoutingPrefs.MOTORBIKE_PRIMARY_DEFAULT).coerceIn(0.0, 1.0)
+
+    /**
+     * The request for [points]: the bicycle profile, or with [motorbike] the motor_scooter one.
+     * Motorbike trips take their top speed and primary-road setting from [RoutingPrefs] unless
+     * given ([topKph], [usePrimary]).
+     */
+    internal fun requestJson(
+        points: List<LatLng>, alternates: Boolean, motorbike: Boolean, headingDeg: Double?,
+        topKph: Int = RoutingPrefs.motorbikeTopKph, usePrimary: Double = RoutingPrefs.motorbikePrimary,
+    ): String {
+        val costing = if (motorbike) "motor_scooter" else "bicycle"
+        return buildJsonObject {
             putJsonArray("locations") {
                 points.forEachIndexed { i, p ->
                     add(buildJsonObject {
@@ -69,20 +87,41 @@ object ValhallaRouter {
                         // Stops are places to pass through, not to stop at: "through" keeps the
                         // leg from ending with a U-turn back onto the same street.
                         if (i in 1 until points.lastIndex) put("type", "through")
+                        // A reroute sets off the way the rider is already going.
+                        if (i == 0 && headingDeg != null) {
+                            put("heading", (((headingDeg % 360.0) + 360.0) % 360.0).toInt())
+                            put("heading_tolerance", RouteGeometry.BEARING_TOLERANCE_DEG)
+                        }
                     })
                 }
             }
-            put("costing", "bicycle")
+            put("costing", costing)
             putJsonObject("costing_options") {
-                putJsonObject("bicycle") {
-                    put("bicycle_type", BICYCLE_TYPE)
-                    put("use_roads", USE_ROADS)
-                    put("use_hills", USE_HILLS)
+                putJsonObject(costing) {
+                    if (motorbike) {
+                        // The profile already keeps off motorways and roads closed to scooters. The
+                        // top speed also marks the roads signed faster than it as ones to avoid.
+                        val (top, primary) = scooterOptions(topKph, usePrimary)
+                        put("top_speed", top)
+                        put("use_primary", primary)
+                    } else {
+                        put("bicycle_type", BICYCLE_TYPE)
+                        put("use_roads", USE_ROADS)
+                        put("use_hills", USE_HILLS)
+                    }
                 }
             }
             put("units", "kilometers")
             if (alternates && points.size == 2) put("alternates", 2)
         }.toString()
+    }
+
+    /** Safety-weighted bicycle route(s) through [points] (origin, stops, destination), or with
+     *  [motorbike] the motor scooter route(s). Alternates only for a plain origin-to-destination
+     *  trip, like OSRM. Empty on any failure. */
+    fun route(http: OkHttpClient, points: List<LatLng>, alternates: Boolean, tries: Int = OpenServiceDials.valhallaTries(), motorbike: Boolean = false, headingDeg: Double? = null): List<Route> {
+        if (points.size < 2) return emptyList()
+        val body = requestJson(points, alternates, motorbike, headingDeg)
         val req = Request.Builder()
             .url(at("route"))
             .header("User-Agent", VelaConfig.VELA_UA)

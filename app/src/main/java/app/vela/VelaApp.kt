@@ -185,6 +185,7 @@ class VelaApp : Application(), coil.ImageLoaderFactory {
         app.vela.ui.TollWarning.init(this) // Start asks before a drive with tolls (issue #909), off by default
         app.vela.ui.GooglePinLookup.init(this) // a dropped pin's address from Google, on by default
         app.vela.ui.BikeSafe.init(this) // bike routes prefer lanes and quiet streets (issue #401), on by default
+        app.vela.ui.MotorbikeRoute.init(this) // the motorbike route's top speed and primary-road setting
         // The chooser's sticky avoid toggles, for the nav session's own fetches from the first
         // drive on (a resumed drive or an Android Auto start never opens the phone's chooser).
         getSharedPreferences("vela_settings", MODE_PRIVATE).let { p ->

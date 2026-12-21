@@ -655,6 +655,14 @@ Each says what a check would look at. Take one off the list when it has been see
 - "Only when it saves at least" under "Take faster routes automatically" (#1029): an offer that
   saves less goes at zero.
 
+#### Motorbike route
+
+- A motorbike trip is planned on Valhalla's motor scooter profile, with the top speed and the
+  primary-road setting in Settings, Navigation. Unit tests on the request it sends. Not yet run
+  against the live server for a trip in Ho Chi Minh City. A check would compare the route with
+  Google's for a few trips at the default (45 km/h, normal), then at 55 and 60 km/h, and look at
+  whether a change in Settings changes the next route and a reroute.
+
 #### Trips with stops
 
 - A drive resumed after its process died keeps its stops, its saved route's points and its place
