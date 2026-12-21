@@ -42,7 +42,8 @@ class WazeLimitService : Service() {
         override fun run() {
             val now = SystemClock.elapsedRealtime()
             if (WazeMod.data.value != null) lastData = now
-            if (now - lastData > IDLE_MS) return stopSelf()
+            // The drive's own card carries the limit while a route runs: one notification.
+            if (now - lastData > IDLE_MS || NavigationService.driving) return stopSelf()
             val state = read()
             if (state != shown) {
                 shown = state
@@ -124,9 +125,10 @@ class WazeLimitService : Service() {
         return builder.build()
     }
 
+    companion object {
     // The system keeps only the alpha of a small icon: a ring around the number, or, over the
     // limit, a solid disc with the number cut out.
-    private fun sign(number: String, over: Boolean): Bitmap {
+    fun sign(number: String, over: Boolean): Bitmap {
         val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
@@ -146,11 +148,10 @@ class WazeLimitService : Service() {
         return bitmap
     }
 
-    companion object {
         /** Start or stop to match the two switches. Call from a visible screen. */
         fun sync(context: Context) {
             val intent = Intent(context, WazeLimitService::class.java)
-            if (WazeMod.on.value && WazeMod.statusBar.value) {
+            if (WazeMod.on.value && WazeMod.statusBar.value && !NavigationService.driving) {
                 runCatching { context.startForegroundService(intent) }
             } else {
                 context.stopService(intent)

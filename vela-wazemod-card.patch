@@ -1,0 +1,147 @@
+diff --git a/app/src/main/java/app/vela/service/NavigationService.kt b/app/src/main/java/app/vela/service/NavigationService.kt
+index 7321df6..f8aa660 100644
+--- a/app/src/main/java/app/vela/service/NavigationService.kt
++++ b/app/src/main/java/app/vela/service/NavigationService.kt
+@@ -20,6 +20,7 @@ import app.vela.MainActivity
+ import app.vela.R
+ import android.graphics.Bitmap
+ import app.vela.core.model.ManeuverType
++import app.vela.core.nav.CardSteps
+ import app.vela.core.nav.NavSession
+ import app.vela.ui.theme.DynamicColor
+ import app.vela.ui.formatDistance
+@@ -277,8 +278,9 @@ class NavigationService : Service() {
+     private fun notifKey(s: NavSession.State): String {
+         val total = s.route?.distanceMeters ?: 0.0
+         val pct = if (total > 0.0) (s.nav.traveledM * 100.0 / total).toInt() else 0
++        val card = driveCard(s)
+         return listOf(
+-            driveTitle(s).toString(), app.vela.data.WazeMod.data.value?.overspeed, formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
++            card.title.toString(), card.text, app.vela.data.WazeMod.data.value?.overspeed, formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
+             formatDistance(s.remainingDistance), s.fasterRoute != null, s.fasterSavingSeconds.toInt() / 60,
+             s.paused, s.nav.stepIndex, pct, System.currentTimeMillis() / 60_000,
+             s.nextStop?.let { formatDuration(it.seconds) + formatDistance(it.distanceM) + it.label }.orEmpty(),
+@@ -301,22 +303,49 @@ class NavigationService : Service() {
+         return a
+     }
+ 
+-    /** The card's title: the alert while one is close, else the turn ([notifTitle]) with the
+-     *  posted limit after the distance, in red when over it. */
+-    private fun driveTitle(s: NavSession.State): CharSequence {
+-        if (s.arrived) return notifTitle(s)
+-        wazeLead(s)?.let { return app.vela.ui.WazeAlertText.line(it.copy(distanceM = it.distanceM / 10 * 10)) }
+-        val base = notifTitle(s)
+-        val d = app.vela.data.WazeMod.data.value
+-        if (!app.vela.data.WazeMod.on.value || d == null || d.limitKmh <= 0) return base
+-        val cut = base.indexOf(" · ").takeIf { it > 0 } ?: base.length
+-        return android.text.SpannableStringBuilder().apply {
+-            append(base.substring(0, cut)).append(" · ")
+-            val from = length
+-            append(d.limitKmh.toString())
+-            if (d.overspeed) setSpan(android.text.style.ForegroundColorSpan(0xFFD93025.toInt()), from, length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+-            append(base.substring(cut))
++    private class Card(val title: CharSequence, val text: String)
++
++    /**
++     * The card in four parts: distance, direction, the posted limit (title), then the road ahead,
++     * or a close Waze Mod alert, or the roundabout's exit (second line). No ETA: the app's own bar
++     * has it. Off the route, at a stop or on arrival it is the usual title and an empty line.
++     */
++    private fun driveCard(s: NavSession.State): Card {
++        val lead = CardSteps.lead(s.nav, s.nextStop?.label)
++        if (s.arrived || lead !is CardSteps.Lead.Step || s.maneuverText.isEmpty()) return Card(notifTitle(s), "")
++        val latin = app.vela.ui.nav.DriveNames.dict(voice.roadNameLatin, s.route)
++        fun shown(x: String) = app.vela.ui.nav.DriveNames.text(x, latin)
++        val m = s.route?.maneuvers?.getOrNull(s.nav.stepIndex)
++        val full = shown(s.maneuverText)
++        val road = m?.road?.let(::shown)?.takeIf { it.isNotBlank() }
++        var head = full
++        var tail = ""
++        val exit = m?.roundaboutExit
++        if (m != null && m.type == ManeuverType.ROUNDABOUT && exit != null) {
++            head = getString(R.string.navservice_notif_roundabout)
++            tail = getString(R.string.navservice_notif_exit, exit) + (road?.let { " · $it" } ?: "")
++        } else if (road != null) {
++            val i = full.indexOf(road)
++            if (i > 0) {
++                // "Rẽ trái vào Cách Mạng Tháng 8": the direction up top, the joining word and road below.
++                val before = full.substring(0, i).trimEnd()
++                val sp = before.lastIndexOf(' ')
++                head = if (sp > 0) before.substring(0, sp) else before
++                tail = (if (sp > 0) before.substring(sp + 1) + " " else "") + full.substring(i)
++            }
+         }
++        val title = android.text.SpannableStringBuilder()
++        lead.meters?.takeIf { it > 0.0 }?.let { title.append(formatDistance(it)).append(" · ") }
++        title.append(head)
++        val wd = app.vela.data.WazeMod.data.value
++        if (app.vela.data.WazeMod.on.value && wd != null && wd.limitKmh > 0) {
++            title.append("  ")
++            val from = title.length
++            title.append("(").append(wd.limitKmh.toString()).append(")")
++            if (wd.overspeed) title.setSpan(android.text.style.ForegroundColorSpan(0xFFD93025.toInt()), from, title.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
++        }
++        val alert = wazeLead(s)?.let { app.vela.ui.WazeAlertText.line(it.copy(distanceM = it.distanceM / 10 * 10)) }
++        return Card(title, alert ?: tail)
+     }
+ 
+     /** [NavNotifText.data] as the notification's extras. */
+@@ -351,33 +380,9 @@ class NavigationService : Service() {
+         val s = navSession.state.value
+         // Google-style: lead with the distance to the next turn ("In 500 ft · Turn right
+         // onto Main St") when we have it, so the collapsed notification reads at a glance.
+-        val title = driveTitle(s)
+-        val text = if (s.arrived) {
+-            ""
+-        } else {
+-            // "12 min · 3.4 mi · Arrive 12:45" - the ETA clock is what a passenger glancing at
+-            // the shade actually wants, same line Google puts there.
+-            // With a stop ahead the figures are the stop's, as on the app's own bar, and say so.
+-            val toStop = s.nextStop
+-            val seconds = toStop?.seconds ?: s.remainingDuration
+-            val eta = DateFormat.getTimeInstance(DateFormat.SHORT)
+-                .format(Date(System.currentTimeMillis() + (seconds * 1000).toLong()))
+-            getString(
+-                R.string.navservice_notif_text_remaining,
+-                formatDuration(seconds),
+-                formatDistance(toStop?.distanceM ?: s.remainingDistance),
+-            ) + " · " + getString(R.string.navservice_notif_eta, eta) +
+-                (toStop?.let { " · " + getString(R.string.nav_bar_to_stop, it.label.ifBlank { getString(R.string.nav_bar_your_stop) }) } ?: "") +
+-                when {
+-                    s.fasterRoute != null && s.fasterSavingSeconds > 0 ->
+-                        getString(
+-                            R.string.navservice_notif_text_faster_saving,
+-                            formatDuration(s.fasterSavingSeconds),
+-                        )
+-                    s.fasterRoute != null -> getString(R.string.navservice_notif_text_faster_available)
+-                    else -> ""
+-                }
+-        }
++        val card = driveCard(s)
++        val title = card.title
++        val text = if (s.arrived) "" else card.text
+         val open = PendingIntent.getActivity(
+             this, 0, Intent(this, MainActivity::class.java),
+             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+diff --git a/app/src/main/res/values-vi/strings.xml b/app/src/main/res/values-vi/strings.xml
+index 40ffbde..c7b9b4b 100644
+--- a/app/src/main/res/values-vi/strings.xml
++++ b/app/src/main/res/values-vi/strings.xml
+@@ -1742,4 +1742,6 @@
+     <string name="settings_motorbike_primary_less">Tránh đường lớn</string>
+     <string name="settings_motorbike_primary_normal">Bình thường (mặc định)</string>
+     <string name="settings_motorbike_primary_more">Ưu tiên đường lớn</string>
++    <string name="navservice_notif_roundabout">Vòng xuyến</string>
++    <string name="navservice_notif_exit">Lối ra số %1$d</string>
+ </resources>
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 9c5fb7b..c97b12e 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1847,4 +1847,6 @@
+     <string name="wazemod_bar_limit">Speed limit %1$d km/h</string>
+     <string name="wazemod_bar_waiting">Waiting for a speed limit</string>
+     <string name="wazemod_bar_hide">Hide</string>
++    <string name="navservice_notif_roundabout">Roundabout</string>
++    <string name="navservice_notif_exit">Exit %1$d</string>
+ </resources>

@@ -1847,4 +1847,6 @@
     <string name="wazemod_bar_limit">Speed limit %1$d km/h</string>
     <string name="wazemod_bar_waiting">Waiting for a speed limit</string>
     <string name="wazemod_bar_hide">Hide</string>
+    <string name="navservice_notif_roundabout">Roundabout</string>
+    <string name="navservice_notif_exit">Exit %1$d</string>
 </resources>

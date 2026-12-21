@@ -1742,4 +1742,6 @@
     <string name="settings_motorbike_primary_less">Tránh đường lớn</string>
     <string name="settings_motorbike_primary_normal">Bình thường (mặc định)</string>
     <string name="settings_motorbike_primary_more">Ưu tiên đường lớn</string>
+    <string name="navservice_notif_roundabout">Vòng xuyến</string>
+    <string name="navservice_notif_exit">Lối ra số %1$d</string>
 </resources>

@@ -20,6 +20,7 @@ import app.vela.MainActivity
 import app.vela.R
 import android.graphics.Bitmap
 import app.vela.core.model.ManeuverType
+import app.vela.core.nav.CardSteps
 import app.vela.core.nav.NavSession
 import app.vela.ui.theme.DynamicColor
 import app.vela.ui.formatDistance
@@ -86,6 +87,7 @@ class NavigationService : Service() {
      *  way (a car connecting as the last drive ends) is not dropped before it calls
      *  `startForeground`, which Android punishes by ending the app. */
     private var lastStartId = 0
+    private var wazeHeld = false
 
     /** The notification's text in the app language: a service's own context is in the phone's. */
     override fun getResources(): android.content.res.Resources = app.vela.ui.AppLocale.appResources ?: super.getResources()
@@ -154,6 +156,15 @@ class NavigationService : Service() {
 
         if (!observing) {
             observing = true
+            // Waze Mod's limit and alerts feed the card, also with the app in the background.
+            if (!wazeHeld) { wazeHeld = true; app.vela.data.WazeMod.acquire() }
+            // Its data arrives on its own clock: look again each second, the card posts only on a change.
+            scope.launch {
+                while (true) {
+                    kotlinx.coroutines.delay(1000)
+                    if (mode == NavServiceMode.DRIVE) render(navSession.state.value, app.vela.car.CarBridge.live)
+                }
+            }
             // The step sensor only while the session is parked near its destination (WalkAwayArrival):
             // getting out and walking off ends the drive as arrived, the screen off and the phone in
             // a pocket included. Off again the moment the car drives or the drive ends.
@@ -179,6 +190,8 @@ class NavigationService : Service() {
     private fun render(s: NavSession.State, car: Boolean) {
         val was = mode
         mode = NavServiceMode.next(was, car, s.navigating, s.arrived)
+        driving = mode == NavServiceMode.DRIVE
+        if (was == NavServiceMode.DRIVE && !driving) runCatching { WazeLimitService.sync(this) }
         when (mode) {
             NavServiceMode.OFF -> if (foreground) teardown()
             NavServiceMode.ARRIVED -> if (foreground) arrive()
@@ -265,8 +278,9 @@ class NavigationService : Service() {
     private fun notifKey(s: NavSession.State): String {
         val total = s.route?.distanceMeters ?: 0.0
         val pct = if (total > 0.0) (s.nav.traveledM * 100.0 / total).toInt() else 0
+        val card = driveCard(s)
         return listOf(
-            notifTitle(s), formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
+            card.title.toString(), card.text, app.vela.data.WazeMod.data.value?.overspeed, formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
             formatDistance(s.remainingDistance), s.fasterRoute != null, s.fasterSavingSeconds.toInt() / 60,
             s.paused, s.nav.stepIndex, pct, System.currentTimeMillis() / 60_000,
             s.nextStop?.let { formatDuration(it.seconds) + formatDistance(it.distanceM) + it.label }.orEmpty(),
@@ -277,6 +291,61 @@ class NavigationService : Service() {
     private fun notifTitle(s: NavSession.State): String {
         val latin = app.vela.ui.nav.DriveNames.dict(voice.roadNameLatin, s.route)
         return NavNotifText.title(s, { id, args -> getString(id, *args) }, ::formatDistance) { app.vela.ui.nav.DriveNames.text(it, latin) }
+    }
+
+    /** The Waze Mod alert the card leads with: close ahead, and no turn about to be made. */
+    private fun wazeLead(s: NavSession.State): app.vela.data.WazeMod.Alert? {
+        if (!app.vela.data.WazeMod.on.value) return null
+        val a = app.vela.data.WazeMod.data.value?.alerts
+            ?.firstOrNull { it.type != app.vela.ui.WazeAlertText.TRAFFIC_LIGHT } ?: return null
+        if (a.distanceM > ALERT_FIRST_M) return null
+        if (s.nav.distanceToNextManeuver in 0.0..TURN_FIRST_M) return null
+        return a
+    }
+
+    private class Card(val title: CharSequence, val text: String)
+
+    /**
+     * The card in four parts: distance, direction, the posted limit (title), then the road ahead,
+     * or a close Waze Mod alert, or the roundabout's exit (second line). No ETA: the app's own bar
+     * has it. Off the route, at a stop or on arrival it is the usual title and an empty line.
+     */
+    private fun driveCard(s: NavSession.State): Card {
+        val lead = CardSteps.lead(s.nav, s.nextStop?.label)
+        if (s.arrived || lead !is CardSteps.Lead.Step || s.maneuverText.isEmpty()) return Card(notifTitle(s), "")
+        val latin = app.vela.ui.nav.DriveNames.dict(voice.roadNameLatin, s.route)
+        fun shown(x: String) = app.vela.ui.nav.DriveNames.text(x, latin)
+        val m = s.route?.maneuvers?.getOrNull(s.nav.stepIndex)
+        val full = shown(s.maneuverText)
+        val road = m?.road?.let(::shown)?.takeIf { it.isNotBlank() }
+        var head = full
+        var tail = ""
+        val exit = m?.roundaboutExit
+        if (m != null && m.type == ManeuverType.ROUNDABOUT && exit != null) {
+            head = getString(R.string.navservice_notif_roundabout)
+            tail = getString(R.string.navservice_notif_exit, exit) + (road?.let { " · $it" } ?: "")
+        } else if (road != null) {
+            val i = full.indexOf(road)
+            if (i > 0) {
+                // "Rẽ trái vào Cách Mạng Tháng 8": the direction up top, the joining word and road below.
+                val before = full.substring(0, i).trimEnd()
+                val sp = before.lastIndexOf(' ')
+                head = if (sp > 0) before.substring(0, sp) else before
+                tail = (if (sp > 0) before.substring(sp + 1) + " " else "") + full.substring(i)
+            }
+        }
+        val title = android.text.SpannableStringBuilder()
+        lead.meters?.takeIf { it > 0.0 }?.let { title.append(formatDistance(it)).append(" · ") }
+        title.append(head)
+        val wd = app.vela.data.WazeMod.data.value
+        if (app.vela.data.WazeMod.on.value && wd != null && wd.limitKmh > 0) {
+            title.append("  ")
+            val from = title.length
+            title.append("(").append(wd.limitKmh.toString()).append(")")
+            if (wd.overspeed) title.setSpan(android.text.style.ForegroundColorSpan(0xFFD93025.toInt()), from, title.length, android.text.Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        val alert = wazeLead(s)?.let { app.vela.ui.WazeAlertText.line(it.copy(distanceM = it.distanceM / 10 * 10)) }
+        return Card(title, alert ?: tail)
     }
 
     /** [NavNotifText.data] as the notification's extras. */
@@ -311,33 +380,9 @@ class NavigationService : Service() {
         val s = navSession.state.value
         // Google-style: lead with the distance to the next turn ("In 500 ft · Turn right
         // onto Main St") when we have it, so the collapsed notification reads at a glance.
-        val title = notifTitle(s)
-        val text = if (s.arrived) {
-            ""
-        } else {
-            // "12 min · 3.4 mi · Arrive 12:45" - the ETA clock is what a passenger glancing at
-            // the shade actually wants, same line Google puts there.
-            // With a stop ahead the figures are the stop's, as on the app's own bar, and say so.
-            val toStop = s.nextStop
-            val seconds = toStop?.seconds ?: s.remainingDuration
-            val eta = DateFormat.getTimeInstance(DateFormat.SHORT)
-                .format(Date(System.currentTimeMillis() + (seconds * 1000).toLong()))
-            getString(
-                R.string.navservice_notif_text_remaining,
-                formatDuration(seconds),
-                formatDistance(toStop?.distanceM ?: s.remainingDistance),
-            ) + " · " + getString(R.string.navservice_notif_eta, eta) +
-                (toStop?.let { " · " + getString(R.string.nav_bar_to_stop, it.label.ifBlank { getString(R.string.nav_bar_your_stop) }) } ?: "") +
-                when {
-                    s.fasterRoute != null && s.fasterSavingSeconds > 0 ->
-                        getString(
-                            R.string.navservice_notif_text_faster_saving,
-                            formatDuration(s.fasterSavingSeconds),
-                        )
-                    s.fasterRoute != null -> getString(R.string.navservice_notif_text_faster_available)
-                    else -> ""
-                }
-        }
+        val card = driveCard(s)
+        val title = card.title
+        val text = if (s.arrived) "" else card.text
         val open = PendingIntent.getActivity(
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
@@ -365,7 +410,14 @@ class NavigationService : Service() {
         }
         val turnChannel = alert || android.os.SystemClock.elapsedRealtime() < alertUntilMs
         val b = NotificationCompat.Builder(this, if (turnChannel) TURN_CHANNEL_ID else CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_nav)
+            .apply {
+                val wd = app.vela.data.WazeMod.data.value
+                if (app.vela.data.WazeMod.on.value && wd != null && wd.limitKmh > 0) {
+                    setSmallIcon(IconCompat.createWithBitmap(WazeLimitService.sign(wd.limitKmh.toString(), wd.overspeed)))
+                } else {
+                    setSmallIcon(R.drawable.ic_nav)
+                }
+            }
             .addExtras(navExtras(s))
             .setContentTitle(title)
             .setContentText(text)
@@ -486,6 +538,8 @@ class NavigationService : Service() {
     private fun notificationManager(): NotificationManager = getSystemService()!!
 
     override fun onDestroy() {
+        driving = false
+        if (wazeHeld) { wazeHeld = false; app.vela.data.WazeMod.release() }
         scope.cancel()
         super.onDestroy()
     }
@@ -550,6 +604,13 @@ class NavigationService : Service() {
         /** The car card's channel ([carNotification]). */
         internal const val CAR_CHANNEL_ID = "vela_car"
         private const val NOTIF_ID = 42
+
+        /** The drive's card is up: the status bar limit icon ([WazeLimitService]) stands down. */
+        @Volatile var driving = false
+
+        /** A Waze Mod alert leads the card from this far, unless a turn is nearer than [TURN_FIRST_M]. */
+        private const val ALERT_FIRST_M = 400
+        private const val TURN_FIRST_M = 150.0
 
         /** The live-update bar's color for road that is not congested: the route line's own blue,
          *  so the notification and the map agree about what the drive looks like. */

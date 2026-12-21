@@ -1,6 +1,11 @@
 package app.vela.ui
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -29,6 +34,9 @@ object WazeAlertText {
         "Cấm rẽ phải và quay đầu|Ô tô cấm rẽ trái|Ô tô cấm rẽ phải|Ô tô cấm quay đầu|Đèn giao thông|" +
         "Thu hẹp làn trái|Thu hẹp làn phải|Thu hẹp lề đường|Cầu hẹp|Vạch giảm tốc|Vạch đi bộ").split('|')
 
+    /** "Đèn giao thông" (HLP/1 type 75): shown on the map, never leads the notification. */
+    const val TRAFFIC_LIGHT = 75
+
     fun isCamera(type: Int) = type == 2 || type == 3 || type in 40..46
 
     fun line(a: WazeMod.Alert): String {
@@ -43,23 +51,39 @@ object WazeAlertText {
     }
 }
 
-/** The two nearest alerts, above the phone's speed box. Cameras in the warning color. */
+/** The two nearest alerts as small chips. Cameras in the warning color. */
 @Composable
 fun WazeAlertCards(alerts: List<WazeMod.Alert>) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp), horizontalAlignment = Alignment.End) {
         alerts.take(2).forEach { a ->
+            val camera = WazeAlertText.isCamera(a.type)
             Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (WazeAlertText.isCamera(a.type)) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
-                shadowElevation = 4.dp,
+                shape = RoundedCornerShape(10.dp),
+                color = if (camera) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
+                shadowElevation = 3.dp,
             ) {
                 Text(
                     WazeAlertText.line(a),
-                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.titleMedium,
+                    Modifier.padding(horizontal = 9.dp, vertical = 4.dp),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = if (camera) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface,
                     fontWeight = FontWeight.Bold,
+                    maxLines = 1,
                 )
             }
         }
     }
+}
+
+/** The chips in the map's top-right corner, under the turn card while it is up. */
+@Composable
+fun BoxScope.WazeAlertCorner(alerts: List<WazeMod.Alert>, bannerBottomPx: Int, landscape: Boolean) {
+    val under = bannerBottomPx > 0 && !landscape
+    val top = with(LocalDensity.current) { bannerBottomPx.toDp() } + 8.dp
+    Box(
+        Modifier.align(Alignment.TopEnd).then(
+            if (under) Modifier.padding(top = top, end = 12.dp)
+            else Modifier.statusBarsPadding().padding(top = 12.dp, end = 12.dp),
+        ),
+    ) { WazeAlertCards(alerts) }
 }

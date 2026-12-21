@@ -2718,7 +2718,10 @@ private fun BoxScope.NavCorner(
     val showSpeed = app.vela.ui.SpeedDisplay.on.value && ((onDrive && state.mySpeed != null) || movingFree || drivingBox)
     val waze = app.vela.data.WazeMod.data.value
     val showWaze = (onDrive || movingFree || drivingBox) && !waze?.alerts.isNullOrEmpty()
-    if (!navAway && (showSpeed || showWaze)) {
+    if (!navAway && showWaze) app.vela.ui.WazeAlertCorner(
+        waze?.alerts.orEmpty(), if (state.navigating) NavChromeEdges.bannerBottomPx else 0, landscapeChrome,
+    )
+    if (!navAway && showSpeed) {
         androidx.compose.foundation.layout.Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
@@ -2732,7 +2735,6 @@ private fun BoxScope.NavCorner(
                 ),
             verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
         ) {
-            if (showWaze) app.vela.ui.WazeAlertCards(waze?.alerts.orEmpty())
             if (showSpeed) SpeedWidget(
                 speedMps = state.mySpeed,
                 limitKmh = app.vela.data.WazeMod.limitKmh() ?: postedLimitKmh,
