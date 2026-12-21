@@ -1,0 +1,525 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index ee5e09f..dc7c24f 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -669,3 +669,5 @@ These need a Google sign-in or a Vela server, and Vela has neither.
+ - A timeline of where you have been.
+ - Live busyness. Popular times shows the typical week.
+ - Syncing saved places between devices through an account.
++
++- Alerts from Waze Mod (optional, off by default): its speed limit, cameras and hazards on the phone and the car map.
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index 9363574..e1236bb 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -59,6 +59,13 @@
+          silent on a targetSdk-30+ build. Declares we need to see + use TTS engines
+          (the dialer/share/map intents resolve via startActivity, no query needed). -->
+     <queries>
++        <!-- The Waze Mod app's Data API (data/WazeMod.kt). -->
++        <intent>
++            <action android:name="com.wazemod.api.action.BIND" />
++        </intent>
++        <intent>
++            <action android:name="com.wazemod.api.action.REQUEST_ACCESS" />
++        </intent>
+         <intent>
+             <action android:name="android.intent.action.TTS_SERVICE" />
+         </intent>
+diff --git a/app/src/main/aidl/com/wazemod/api/IWazeModData.aidl b/app/src/main/aidl/com/wazemod/api/IWazeModData.aidl
+new file mode 100644
+index 0000000..e5bd585
+--- /dev/null
++++ b/app/src/main/aidl/com/wazemod/api/IWazeModData.aidl
+@@ -0,0 +1,11 @@
++package com.wazemod.api;
++
++import android.os.Bundle;
++import com.wazemod.api.IWazeModListener;
++
++interface IWazeModData {
++    int getApiVersion() = 1;
++    Bundle getSnapshot() = 2;
++    void registerListener(IWazeModListener listener) = 3;
++    void unregisterListener(IWazeModListener listener) = 4;
++}
+diff --git a/app/src/main/aidl/com/wazemod/api/IWazeModListener.aidl b/app/src/main/aidl/com/wazemod/api/IWazeModListener.aidl
+new file mode 100644
+index 0000000..de69a3e
+--- /dev/null
++++ b/app/src/main/aidl/com/wazemod/api/IWazeModListener.aidl
+@@ -0,0 +1,8 @@
++package com.wazemod.api;
++
++import android.os.Bundle;
++
++oneway interface IWazeModListener {
++    void onUpdate(in Bundle snapshot) = 1;
++    void onRevoked() = 2;
++}
+diff --git a/app/src/main/java/app/vela/MainActivity.kt b/app/src/main/java/app/vela/MainActivity.kt
+index 85d0561..244aeb4 100644
+--- a/app/src/main/java/app/vela/MainActivity.kt
++++ b/app/src/main/java/app/vela/MainActivity.kt
+@@ -237,6 +237,7 @@ class MainActivity : ComponentActivity() {
+     override fun onStart() {
+         super.onStart()
+         app.vela.ui.AppVisibility.foreground.value = true
++        app.vela.data.WazeMod.acquire()
+         // A car connected with the phone locked can leave the car's location service refused or
+         // without location; started again from the foreground it gets it, and keeps it once the
+         // phone locks again (issue #1099).
+@@ -246,6 +247,7 @@ class MainActivity : ComponentActivity() {
+     override fun onStop() {
+         super.onStop()
+         app.vela.ui.AppVisibility.foreground.value = false
++        app.vela.data.WazeMod.release()
+         app.vela.ui.StartView.saveLast(this) // the view the map was left on, for the next launch
+     }
+ 
+diff --git a/app/src/main/java/app/vela/VelaApp.kt b/app/src/main/java/app/vela/VelaApp.kt
+index d9d7d06..185be56 100644
+--- a/app/src/main/java/app/vela/VelaApp.kt
++++ b/app/src/main/java/app/vela/VelaApp.kt
+@@ -177,6 +177,7 @@ class VelaApp : Application(), coil.ImageLoaderFactory {
+         app.vela.ui.Flock.init(this) // load the persisted surveillance-camera toggle (else it read false every launch)
+         app.vela.ui.SpeedCams.init(this) // same init-or-it-reads-false trap as Flock
+         app.vela.ui.SpeedCamWarn.init(this) // spoken camera warning (issue #229), off by default
++        app.vela.data.WazeMod.init(this) // alerts from the Waze Mod app, off by default
+         app.vela.ui.SpeedingAlert.init(this) // spoken over-the-limit alert (issue #404), off by default
+         app.vela.ui.LimitDropAlert.init(this) // warning before the limit ahead drops (issue #857), off by default
+         app.vela.ui.BridgeAlert.init(this) // bridge openings on the route in the Netherlands, on by default
+diff --git a/app/src/main/java/app/vela/car/CarMapRenderer.kt b/app/src/main/java/app/vela/car/CarMapRenderer.kt
+index 9accd25..2ce4a7e 100644
+--- a/app/src/main/java/app/vela/car/CarMapRenderer.kt
++++ b/app/src/main/java/app/vela/car/CarMapRenderer.kt
+@@ -755,7 +755,7 @@ class CarMapRenderer(
+                 // Read in a free drive too ([signMoving]), so the sign shows beside the car's lists
+                 // while the car moves.
+                 speedLimitKmh = if ((navigating() || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) // hidden: no lookup either
+-                    CarRoadLimit.at(here)
++                    app.vela.data.WazeMod.limitKmh() ?: CarRoadLimit.at(here)
+                 else null
+                 // The route's lights, signs and cameras: the phone controller's through CarBridge, or
+                 // loaded here once a second for a drive no phone controller serves (ensureCarCorridor).
+@@ -1982,6 +1982,7 @@ class CarMapRenderer(
+             // Settings > Navigation "Show speed and speed limit" is off (issue #625).
+             if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
+             if (state.navigating) runCatching { drawRoadName(canvas) }
++            if (state.navigating || driveScreen || signMoving) runCatching { CarWazeAlerts.draw(canvas, safeArea(), glanceScale()) }
+             runCatching { drawAttribution(canvas) }
+         } finally {
+             runCatching { s.unlockCanvasAndPost(canvas) }
+@@ -2002,6 +2003,7 @@ class CarMapRenderer(
+         runCatching { drawPuck(canvas, proj, cam.bearing, cam.tilt, here) }
+         if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
+         if (state.navigating) runCatching { drawRoadName(canvas) }
++        if (state.navigating || driveScreen || signMoving) runCatching { CarWazeAlerts.draw(canvas, safeArea(), glanceScale()) }
+         runCatching { drawAttribution(canvas) }
+     }
+ 
+diff --git a/app/src/main/java/app/vela/car/CarWazeAlerts.kt b/app/src/main/java/app/vela/car/CarWazeAlerts.kt
+new file mode 100644
+index 0000000..f39cf5f
+--- /dev/null
++++ b/app/src/main/java/app/vela/car/CarWazeAlerts.kt
+@@ -0,0 +1,36 @@
++package app.vela.car
++
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.Rect
++import android.graphics.RectF
++import android.graphics.Typeface
++import app.vela.data.WazeMod
++import app.vela.ui.WazeAlertText
++
++/** Waze Mod's two nearest alerts, drawn top center of the car map's clear area. */
++internal object CarWazeAlerts {
++    private val bg = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        color = android.graphics.Color.WHITE
++        textAlign = Paint.Align.CENTER
++        typeface = Typeface.DEFAULT_BOLD
++    }
++    private val box = RectF()
++
++    fun draw(canvas: Canvas, area: Rect, k: Float) {
++        val alerts = WazeMod.data.value?.alerts ?: return
++        text.textSize = 28f * k
++        var top = area.top + 12f * k
++        for (a in alerts.take(2)) {
++            val line = WazeAlertText.line(a)
++            val half = text.measureText(line) / 2f + 20f * k
++            val x = area.exactCenterX()
++            box.set(x - half, top, x + half, top + 52f * k)
++            bg.color = if (WazeAlertText.isCamera(a.type)) 0xFFC62828.toInt() else 0xEE202124.toInt()
++            canvas.drawRoundRect(box, 16f * k, 16f * k, bg)
++            canvas.drawText(line, x, top + 36f * k, text)
++            top += 60f * k
++        }
++    }
++}
+diff --git a/app/src/main/java/app/vela/car/VelaCarAppService.kt b/app/src/main/java/app/vela/car/VelaCarAppService.kt
+index 86668b9..f1182ef 100644
+--- a/app/src/main/java/app/vela/car/VelaCarAppService.kt
++++ b/app/src/main/java/app/vela/car/VelaCarAppService.kt
+@@ -51,6 +51,16 @@ class VelaCarAppService : CarAppService() {
+     @Inject lateinit var regionCatalog: app.vela.offline.RegionCatalog
+     @Inject lateinit var maxspeedStore: app.vela.offline.MaxspeedOverlayStore
+ 
++    override fun onCreate() {
++        super.onCreate()
++        app.vela.data.WazeMod.acquire()
++    }
++
++    override fun onDestroy() {
++        app.vela.data.WazeMod.release()
++        super.onDestroy()
++    }
++
+     // Allow ANY Android Auto / AAOS host to connect. Vela is sideloaded (never on Play) and must
+     // "just work" on whatever head unit / DHU a user plugs into — the
+     // standard release allowlist (hosts_allowlist_sample) rejects hosts it doesn't recognize, which
+diff --git a/app/src/main/java/app/vela/data/WazeMod.kt b/app/src/main/java/app/vela/data/WazeMod.kt
+new file mode 100644
+index 0000000..127c030
+--- /dev/null
++++ b/app/src/main/java/app/vela/data/WazeMod.kt
+@@ -0,0 +1,147 @@
++package app.vela.data
++
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.content.ServiceConnection
++import android.os.Bundle
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import androidx.compose.runtime.mutableStateOf
++import com.wazemod.api.IWazeModData
++import com.wazemod.api.IWazeModListener
++
++/**
++ * Road data read from the Waze Mod app on this phone (its Data API, V14+): the posted limit and
++ * the alerts ahead. Off by default. Vela sends nothing, and Waze Mod shares only after the user
++ * grants access there. All state changes happen on the main thread.
++ */
++object WazeMod {
++    enum class Status { OFF, MISSING, CONNECTING, NEEDS_ACCESS, CONNECTED }
++    data class Alert(val type: Int, val distanceM: Int, val value: Int, val delayMin: Int)
++    data class Data(val limitKmh: Int, val alerts: List<Alert>)
++
++    val on = mutableStateOf(false)
++    val status = mutableStateOf(Status.OFF)
++    val data = mutableStateOf<Data?>(null)
++
++    private val main = Handler(Looper.getMainLooper())
++    private val expire = Runnable { data.value = null }
++    private var app: Context? = null
++    private var users = 0
++    private var bound = false
++    private var api: IWazeModData? = null
++
++    fun init(context: Context) {
++        app = context.applicationContext
++        on.value = prefs(context).getBoolean(KEY, false)
++    }
++
++    fun set(context: Context, value: Boolean) {
++        on.value = value
++        prefs(context).edit().putBoolean(KEY, value).apply()
++        reconnect()
++    }
++
++    /** The phone screen or a car session wants data. Pair with [release]. */
++    fun acquire() { if (++users == 1) connect() }
++    fun release() { if (users > 0 && --users == 0) disconnect() }
++    fun reconnect() { disconnect(); if (users > 0) connect() }
++
++    fun limitKmh(): Double? = data.value?.limitKmh?.takeIf { it > 0 }?.toDouble()
++
++    /** Waze Mod's own permission screen. Must be started for a result. */
++    fun accessIntent(context: Context): Intent? {
++        val pkg = service(context)?.packageName ?: return null
++        return Intent(ACTION_ACCESS).setPackage(pkg).takeIf { it.resolveActivity(context.packageManager) != null }
++    }
++
++    // Only known packages: any app may declare the action and feed made-up alerts.
++    private fun service(c: Context) = c.packageManager.queryIntentServices(Intent(ACTION_BIND), 0)
++        .map { it.serviceInfo }
++        .filter { it.packageName in PACKAGES }
++        .minByOrNull { PACKAGES.indexOf(it.packageName) }
++
++    private fun connect() {
++        val c = app ?: return
++        if (!on.value) return
++        val s = service(c) ?: run { status.value = Status.MISSING; return }
++        status.value = Status.CONNECTING
++        bound = true
++        val intent = Intent(ACTION_BIND).setClassName(s.packageName, s.name)
++        val ok = runCatching { c.bindService(intent, connection, Context.BIND_AUTO_CREATE) }.getOrDefault(false)
++        if (!ok) { disconnect(); status.value = Status.NEEDS_ACCESS }
++    }
++
++    private fun disconnect() {
++        runCatching { api?.unregisterListener(listener) }
++        api = null
++        if (bound) runCatching { app?.unbindService(connection) }
++        bound = false
++        main.removeCallbacks(expire)
++        data.value = null
++        status.value = Status.OFF
++    }
++
++    private val connection = object : ServiceConnection {
++        override fun onServiceConnected(name: ComponentName, binder: IBinder) {
++            val s = IWazeModData.Stub.asInterface(binder)
++            try {
++                if (s.apiVersion < 1) { disconnect(); status.value = Status.MISSING; return }
++                api = s
++                s.registerListener(listener)
++                status.value = Status.CONNECTED
++                accept(s.snapshot)
++            } catch (e: SecurityException) {
++                disconnect(); status.value = Status.NEEDS_ACCESS
++            } catch (e: Exception) {
++                disconnect()
++            }
++        }
++
++        override fun onServiceDisconnected(name: ComponentName) {
++            api = null
++            data.value = null
++            status.value = Status.CONNECTING
++        }
++
++        override fun onBindingDied(name: ComponentName) = reconnect()
++    }
++
++    private val listener = object : IWazeModListener.Stub() {
++        override fun onUpdate(snapshot: Bundle?) = accept(snapshot)
++        override fun onRevoked() {
++            main.post { disconnect(); status.value = Status.NEEDS_ACCESS }
++        }
++    }
++
++    private fun accept(bundle: Bundle?) {
++        val parsed = runCatching { parse(bundle!!) }.getOrNull() ?: return
++        main.post {
++            if (api == null) return@post
++            data.value = parsed
++            // A silent source must not leave an old camera on screen.
++            main.removeCallbacks(expire)
++            main.postDelayed(expire, STALE_MS)
++        }
++    }
++
++    @Suppress("DEPRECATION")
++    private fun parse(b: Bundle): Data {
++        b.classLoader = javaClass.classLoader
++        val alerts = b.getParcelableArray("alerts")?.filterIsInstance<Bundle>().orEmpty()
++            .map { Alert(it.getInt("type"), it.getInt("distance_m"), it.getInt("value"), it.getInt("jam_delay_min")) }
++            .filter { it.type > 0 && it.distanceM >= 0 }
++            .sortedBy { it.distanceM }
++        return Data(b.getInt("speed_limit"), alerts)
++    }
++
++    private fun prefs(c: Context) = c.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
++
++    private val PACKAGES = listOf("com.chisadin.wazemod", "com.waze", "com.chisadin.linhtinh")
++    private const val ACTION_BIND = "com.wazemod.api.action.BIND"
++    private const val ACTION_ACCESS = "com.wazemod.api.action.REQUEST_ACCESS"
++    private const val KEY = "waze_mod_alerts"
++    private const val STALE_MS = 10_000L
++}
+diff --git a/app/src/main/java/app/vela/ui/DriveAlerts.kt b/app/src/main/java/app/vela/ui/DriveAlerts.kt
+index 1d0c1f4..c0505f2 100644
+--- a/app/src/main/java/app/vela/ui/DriveAlerts.kt
++++ b/app/src/main/java/app/vela/ui/DriveAlerts.kt
+@@ -108,7 +108,7 @@ object DriveAlerts {
+             speedCameras = SpeedCams.on.value && SpeedCamWarn.on.value,
+             plateCameras = FlockNavAlert.any,
+         )
+-        val limit = if (!fromCar) phoneLimitKmh else if (mode != AheadAlerts.Mode.OFF && wants.speeding) carLimit(here) else null
++        val limit = app.vela.data.WazeMod.limitKmh() ?: if (!fromCar) phoneLimitKmh else if (mode != AheadAlerts.Mode.OFF && wants.speeding) carLimit(here) else null
+         val route = ns.route?.polyline?.takeIf { mode == AheadAlerts.Mode.ROUTED && it.size >= 2 }?.let { poly ->
+             if (poly !== cumFor) { cumFor = poly; cum = RouteProjection.cumulative(poly) }
+             AheadAlerts.OnRoute(poly, cum, ns.nav.traveledM)
+diff --git a/app/src/main/java/app/vela/ui/WazeAlerts.kt b/app/src/main/java/app/vela/ui/WazeAlerts.kt
+new file mode 100644
+index 0000000..f7df1c9
+--- /dev/null
++++ b/app/src/main/java/app/vela/ui/WazeAlerts.kt
+@@ -0,0 +1,65 @@
++package app.vela.ui
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Surface
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
++import androidx.compose.ui.unit.dp
++import app.vela.data.WazeMod
++
++/** Words for Waze Mod's alert codes (HLP/1 table 4.2), in Vietnamese as its drivers are. */
++object WazeAlertText {
++    private val LABELS = ("Cảnh sát giao thông|Camera bắn tốc độ|Camera đèn đỏ|Nguy hiểm|Tai nạn|Kẹt xe|Đường đóng|" +
++        "Giới hạn tốc độ mới|Cấm vượt|Hết cấm vượt|Giao cắt đường sắt|Trạm thu phí|Xe dừng đỗ|Công trường|Ổ gà|" +
++        "Thời tiết xấu|Làn bị chặn|Đoạn đường nguy hiểm|Lối ra cao tốc|Trạm dừng cao tốc|Trạm dừng nghỉ|" +
++        "Hết hạn chế tốc độ|Vào khu dân cư|Hết khu dân cư|Hết mọi lệnh cấm|Cấm ô tô|Cấm xe máy|Cấm rẽ trái|" +
++        "Cấm rẽ phải|Cấm quay đầu|Cấm đi thẳng|Chỉ được đi thẳng|Chỉ được rẽ phải|Chỉ được rẽ trái|Làn ô tô|" +
++        "Làn xe máy|Đường một chiều|Đường cấm|Cấm rẽ và quay đầu|Camera phạt nguội|Camera mô hình|" +
++        "Camera dây an toàn|Camera khoảng cách|Camera làn xe buýt|Camera tiếng ồn|Camera biển STOP|" +
++        "Động vật trên đường|Vật cản trên đường|Xác động vật|Ngập nước|Sương mù|Mưa đá|Tuyết|Mặt đường đóng băng|" +
++        "Đường trơn|Gờ giảm tốc|Khu trường học|Nhập làn|Cua nguy hiểm|Đường phân nhánh|Đèn tín hiệu hỏng|" +
++        "Người đi xe đạp|Xe ưu tiên|Cảnh báo an ninh|Cấm đi thẳng và rẽ phải|Cấm rẽ trái và quay đầu|" +
++        "Cấm đi thẳng và rẽ trái|Cấm rẽ trái và rẽ phải|Ô tô cấm rẽ trái, quay đầu|Ô tô cấm rẽ phải, quay đầu|" +
++        "Cấm rẽ phải và quay đầu|Ô tô cấm rẽ trái|Ô tô cấm rẽ phải|Ô tô cấm quay đầu|Đèn giao thông|" +
++        "Thu hẹp làn trái|Thu hẹp làn phải|Thu hẹp lề đường|Cầu hẹp|Vạch giảm tốc|Vạch đi bộ").split('|')
++
++    fun isCamera(type: Int) = type == 2 || type == 3 || type in 40..46
++
++    fun line(a: WazeMod.Alert): String {
++        val name = LABELS.getOrNull(a.type - 1) ?: "Cảnh báo phía trước"
++        val extra = when {
++            (a.type == 8 || a.type == 22) && a.value > 0 -> " ${a.value} km/h"
++            a.type == 6 && a.delayMin > 0 -> " +${a.delayMin} phút"
++            else -> ""
++        }
++        val far = if (a.distanceM >= 1000) "%.1f km".format(a.distanceM / 1000.0) else "${a.distanceM} m"
++        return "$name$extra · $far"
++    }
++}
++
++/** The two nearest alerts, above the phone's speed box. Cameras in the warning color. */
++@Composable
++fun WazeAlertCards(alerts: List<WazeMod.Alert>) {
++    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
++        alerts.take(2).forEach { a ->
++            Surface(
++                shape = RoundedCornerShape(14.dp),
++                color = if (WazeAlertText.isCamera(a.type)) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surface,
++                shadowElevation = 4.dp,
++            ) {
++                Text(
++                    WazeAlertText.line(a),
++                    Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
++                    style = MaterialTheme.typography.titleMedium,
++                    fontWeight = FontWeight.Bold,
++                )
++            }
++        }
++    }
++}
+diff --git a/app/src/main/java/app/vela/ui/map/MapScreen.kt b/app/src/main/java/app/vela/ui/map/MapScreen.kt
+index 25d9bb2..64c4e49 100644
+--- a/app/src/main/java/app/vela/ui/map/MapScreen.kt
++++ b/app/src/main/java/app/vela/ui/map/MapScreen.kt
+@@ -2714,13 +2714,12 @@ private fun BoxScope.NavCorner(
+             .padding(start = if (landscapeChrome) besideStart else 16.dp, bottom = if (landscapeChrome) 16.dp else navBarClearance),
+     )
+     val drivingBox = drivingBar && state.myLocation != null
+-    if (!navAway && app.vela.ui.SpeedDisplay.on.value && (((state.navigating && !state.showSteps && !state.editingStops) && state.mySpeed != null) || movingFree || drivingBox)) {
+-        SpeedWidget(
+-            speedMps = state.mySpeed,
+-            limitKmh = postedLimitKmh,
+-            imperial = Units.imperial.value,
+-            upcomingLimitKmh = state.upcomingSpeedLimitKmh,
+-            upcomingDistM = state.upcomingSpeedLimitDistM,
++    val onDrive = state.navigating && !state.showSteps && !state.editingStops
++    val showSpeed = app.vela.ui.SpeedDisplay.on.value && ((onDrive && state.mySpeed != null) || movingFree || drivingBox)
++    val waze = app.vela.data.WazeMod.data.value
++    val showWaze = (onDrive || movingFree || drivingBox) && !waze?.alerts.isNullOrEmpty()
++    if (!navAway && (showSpeed || showWaze)) {
++        androidx.compose.foundation.layout.Column(
+             modifier = Modifier
+                 .align(Alignment.BottomStart)
+                 .navigationBarsPadding()
+@@ -2730,9 +2729,19 @@ private fun BoxScope.NavCorner(
+                 .padding(
+                     start = if (beside) besideStart else 16.dp,
+                     bottom = if (beside) 16.dp else if (state.navigating) navBarClearance else if (drivingBar) drivingClearance else 16.dp + chromeLift,
+-                )
+-                .popIn(),
+-        )
++                ),
++            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
++        ) {
++            if (showWaze) app.vela.ui.WazeAlertCards(waze?.alerts.orEmpty())
++            if (showSpeed) SpeedWidget(
++                speedMps = state.mySpeed,
++                limitKmh = app.vela.data.WazeMod.limitKmh() ?: postedLimitKmh,
++                imperial = Units.imperial.value,
++                upcomingLimitKmh = state.upcomingSpeedLimitKmh,
++                upcomingDistM = state.upcomingSpeedLimitDistM,
++                modifier = Modifier.popIn(),
++            )
++        }
+     }
+ }
+ 
+diff --git a/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt b/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
+index 23e5c39..40970a8 100644
+--- a/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
++++ b/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
+@@ -515,6 +515,8 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
+             onCheckedChange = { app.vela.ui.SpeedingAlert.set(context, it) },
+             hint = stringResource(R.string.settings_speeding_alert_hint),
+         )
++        GroupDivider()
++        WazeModRows()
+         // Warning before the posted limit ahead drops sharply (issue #857): off by default, with
+         // the size of drop and the voice nested under it. The logic is in :core LimitDrops.
+         GroupDivider()
+@@ -649,3 +651,29 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
+         Spacer(Modifier.height(24.dp))
+     }
+ }
++
++/** The Waze Mod switch, its connection state and the grant button. */
++@Composable
++private fun WazeModRows() {
++    val context = LocalContext.current
++    val waze = app.vela.data.WazeMod
++    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
++        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
++    ) { waze.reconnect() }
++    ToggleRow(
++        label = stringResource(R.string.settings_wazemod),
++        checked = waze.on.value,
++        onCheckedChange = { waze.set(context, it) },
++        hint = stringResource(R.string.settings_wazemod_hint),
++    )
++    if (!waze.on.value) return
++    val state = when (waze.status.value) {
++        app.vela.data.WazeMod.Status.CONNECTED -> R.string.wazemod_connected
++        app.vela.data.WazeMod.Status.NEEDS_ACCESS -> R.string.wazemod_needs_access
++        app.vela.data.WazeMod.Status.MISSING -> R.string.wazemod_missing
++        else -> R.string.wazemod_connecting
++    }
++    androidx.compose.material3.TextButton(
++        onClick = { waze.accessIntent(context)?.let { runCatching { ask.launch(it) } } },
++    ) { Text(stringResource(state)) }
++}
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 20979ef..0e9d8a1 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1824,4 +1824,10 @@
+     <string name="trip_shortcut_themed">Match themed icons</string>
+     <string name="settings_theme_amoled_for_dark">AMOLED black for dark</string>
+     <string name="settings_theme_amoled_for_dark_hint">When the app or the map turns dark on its own, with the system, at sunset or on a night drive, it goes true black instead of dark gray.</string>
++    <string name="settings_wazemod">Alerts from Waze Mod</string>
++    <string name="settings_wazemod_hint">Shows the speed limit, cameras and hazards that the Waze Mod app (V14 or later) on this phone shares. Keep Waze Mod running.</string>
++    <string name="wazemod_connected">Connected to Waze Mod</string>
++    <string name="wazemod_needs_access">Tap to allow access in Waze Mod</string>
++    <string name="wazemod_missing">Waze Mod V14 or later not found</string>
++    <string name="wazemod_connecting">Connecting. Tap to allow access</string>
+ </resources>

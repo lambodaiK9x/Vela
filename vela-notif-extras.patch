@@ -1,0 +1,161 @@
+From 3c7b8b7d77938f5f9a2c3c5f90662b793c3b1bfe Mon Sep 17 00:00:00 2001
+From: t <t@e.invalid>
+Date: Mon, 21 Dec 2026 17:20:22 +0000
+Subject: [PATCH] Drive notification: turn figures as separate extras for
+ notification listeners
+
+---
+ .../java/app/vela/service/NavNotifText.kt     | 52 +++++++++++++++++++
+ .../app/vela/service/NavigationService.kt     | 18 +++++++
+ .../java/app/vela/service/NavNotifTextTest.kt | 22 ++++++++
+ 3 files changed, 92 insertions(+)
+
+diff --git a/app/src/main/java/app/vela/service/NavNotifText.kt b/app/src/main/java/app/vela/service/NavNotifText.kt
+index 7ed00b751..c3f6633d8 100644
+--- a/app/src/main/java/app/vela/service/NavNotifText.kt
++++ b/app/src/main/java/app/vela/service/NavNotifText.kt
+@@ -4,6 +4,7 @@ import app.vela.R
+ import app.vela.core.model.ManeuverType
+ import app.vela.core.nav.CardSteps
+ import app.vela.core.nav.NavSession
++import kotlin.math.roundToInt
+ 
+ /**
+  * What the drive's notification says: its title, the distance on the live update's status chip
+@@ -42,6 +43,57 @@ internal object NavNotifText {
+         }
+     }
+ 
++    /** The version of [data]'s keys. Raise it when a key changes meaning or goes away. */
++    const val DATA_VERSION = 1
++
++    /**
++     * The drive card's figures as separate values, put in the notification's extras so that a
++     * notification listener reads them without cutting up the title. Keys start with
++     * "app.vela.nav."; values are Int, Long, Boolean or String, and a key with nothing to say is
++     * left out. Distances are meters whatever the units on screen. It follows [title] and [glyph]:
++     * off the route there is no distance, turn or road. [nowMs] is the wall clock.
++     */
++    fun data(s: NavSession.State, nowMs: Long, shown: (String) -> String = { it }): Map<String, Any> {
++        val out = LinkedHashMap<String, Any>()
++        fun put(key: String, value: Any) { out["app.vela.nav.$key"] = value }
++        fun text(key: String, value: String?) { if (!value.isNullOrBlank()) put(key, shown(value)) }
++        val lead = lead(s)
++        val status = when {
++            s.arrived -> "arrived"
++            lead is CardSteps.Lead.Off -> if (lead.why == CardSteps.OffLine.REROUTING) "rerouting" else "no_signal"
++            lead is CardSteps.Lead.ToTrack -> "to_track"
++            lead is CardSteps.Lead.Stop -> "stop"
++            s.maneuverText.isEmpty() -> "starting"
++            else -> "turn"
++        }
++        put("version", DATA_VERSION)
++        put("status", status)
++        put("paused", s.paused)
++        glyph(s)?.let { put("maneuver", it.name) }
++        if (s.arrived) return out
++        chipMeters(s)?.let { put("distance_m", it.roundToInt()) }
++        when (lead) {
++            is CardSteps.Lead.Stop -> put("stop_name", lead.label)
++            is CardSteps.Lead.ToTrack -> text("instruction", s.maneuverText)
++            is CardSteps.Lead.Step -> {
++                text("instruction", s.maneuverText)
++                s.route?.maneuvers?.getOrNull(s.nav.stepIndex)?.let { m ->
++                    text("road", m.road)
++                    text("road_ref", m.ref)
++                    m.roundaboutExit?.let { put("roundabout_exit", it) }
++                }
++            }
++            is CardSteps.Lead.Off -> Unit
++        }
++        // As on the card's second line: the next stop's figures while one is ahead.
++        val seconds = s.nextStop?.seconds ?: s.remainingDuration
++        put("eta_ms", nowMs + (seconds * 1000).toLong())
++        put("remaining_s", seconds.roundToInt())
++        put("remaining_m", (s.nextStop?.distanceM ?: s.remainingDistance).roundToInt())
++        put("eta_to_stop", s.nextStop != null)
++        return out
++    }
++
+     /** The live update chip's distance, or null for no chip text. */
+     fun chipMeters(s: NavSession.State): Double? =
+         if (s.arrived) null else lead(s).meters?.takeIf { it > 0.0 }
+diff --git a/app/src/main/java/app/vela/service/NavigationService.kt b/app/src/main/java/app/vela/service/NavigationService.kt
+index 044078ffb..8c3dd2491 100644
+--- a/app/src/main/java/app/vela/service/NavigationService.kt
++++ b/app/src/main/java/app/vela/service/NavigationService.kt
+@@ -9,6 +9,7 @@ import android.content.Context
+ import android.content.Intent
+ import android.content.pm.ServiceInfo
+ import android.os.Build
++import android.os.Bundle
+ import android.os.IBinder
+ import android.util.Log
+ import androidx.core.app.NotificationCompat
+@@ -278,6 +279,22 @@ class NavigationService : Service() {
+         return NavNotifText.title(s, { id, args -> getString(id, *args) }, ::formatDistance) { app.vela.ui.nav.DriveNames.text(it, latin) }
+     }
+ 
++    /** [NavNotifText.data] as the notification's extras. */
++    private fun navExtras(s: NavSession.State): Bundle {
++        val latin = app.vela.ui.nav.DriveNames.dict(voice.roadNameLatin, s.route)
++        val data = NavNotifText.data(s, System.currentTimeMillis()) { app.vela.ui.nav.DriveNames.text(it, latin) }
++        return Bundle().apply {
++            data.forEach { (key, value) ->
++                when (value) {
++                    is Int -> putInt(key, value)
++                    is Long -> putLong(key, value)
++                    is Boolean -> putBoolean(key, value)
++                    else -> putString(key, value.toString())
++                }
++            }
++        }
++    }
++
+     /** Off when the user turned the turn channel off: the drive's card would vanish while on it. */
+     private fun turnChannelOn(): Boolean =
+         Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+@@ -349,6 +366,7 @@ class NavigationService : Service() {
+         val turnChannel = alert || android.os.SystemClock.elapsedRealtime() < alertUntilMs
+         val b = NotificationCompat.Builder(this, if (turnChannel) TURN_CHANNEL_ID else CHANNEL_ID)
+             .setSmallIcon(R.drawable.ic_nav)
++            .addExtras(navExtras(s))
+             .setContentTitle(title)
+             .setContentText(text)
+             .setLargeIcon(largeIcon)
+diff --git a/app/src/test/java/app/vela/service/NavNotifTextTest.kt b/app/src/test/java/app/vela/service/NavNotifTextTest.kt
+index ce5137218..dee19d091 100644
+--- a/app/src/test/java/app/vela/service/NavNotifTextTest.kt
++++ b/app/src/test/java/app/vela/service/NavNotifTextTest.kt
+@@ -37,6 +37,28 @@ class NavNotifTextTest {
+         assertEquals(ManeuverType.TURN_LEFT, NavNotifText.glyph(onRoute))
+     }
+ 
++    @Test fun `the extras give the turn's figures as separate values`() {
++        val named = onRoute.copy(
++            route = route.copy(legs = listOf(RouteLeg(800.0, 90.0, null, listOf(left.copy(road = "W Covell Blvd"))))),
++            remainingDistance = 800.0, remainingDuration = 90.0,
++        )
++        val d = NavNotifText.data(named, 1_000L)
++        assertEquals("turn", d["app.vela.nav.status"])
++        assertEquals(300, d["app.vela.nav.distance_m"])
++        assertEquals("TURN_LEFT", d["app.vela.nav.maneuver"])
++        assertEquals("W Covell Blvd", d["app.vela.nav.road"])
++        assertEquals(91_000L, d["app.vela.nav.eta_ms"])
++        assertEquals(800, d["app.vela.nav.remaining_m"])
++    }
++
++    @Test fun `the extras give no distance, turn or road off the route`() {
++        val d = NavNotifText.data(onRoute.copy(nav = onRoute.nav.copy(offRoute = true)), 0L)
++        assertEquals("rerouting", d["app.vela.nav.status"])
++        assertNull(d["app.vela.nav.distance_m"])
++        assertNull(d["app.vela.nav.maneuver"])
++        assertNull(d["app.vela.nav.road"])
++    }
++
+     @Test fun `off the route it says rerouting, with no distance and no turn`() {
+         val missed = onRoute.copy(nav = onRoute.nav.copy(offRoute = true))
+         assertEquals("Rerouting…", NavNotifText.title(missed, str, dist))
+-- 
+2.43.0
+

@@ -108,7 +108,7 @@ object DriveAlerts {
             speedCameras = SpeedCams.on.value && SpeedCamWarn.on.value,
             plateCameras = FlockNavAlert.any,
         )
-        val limit = if (!fromCar) phoneLimitKmh else if (mode != AheadAlerts.Mode.OFF && wants.speeding) carLimit(here) else null
+        val limit = app.vela.data.WazeMod.limitKmh() ?: if (!fromCar) phoneLimitKmh else if (mode != AheadAlerts.Mode.OFF && wants.speeding) carLimit(here) else null
         val route = ns.route?.polyline?.takeIf { mode == AheadAlerts.Mode.ROUTED && it.size >= 2 }?.let { poly ->
             if (poly !== cumFor) { cumFor = poly; cum = RouteProjection.cumulative(poly) }
             AheadAlerts.OnRoute(poly, cum, ns.nav.traveledM)

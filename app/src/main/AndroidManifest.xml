@@ -20,6 +20,9 @@
     <!-- Keeps voice/region/update downloads alive in the background (DownloadService, issue #212). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- The Waze Mod speed limit in the status bar (service/WazeLimitService.kt). -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
     <!-- The drive as an Android 16 live update: the status bar chip and the lock screen bar
          (issue #595). Normal permission with an app op, so the user can turn the promotion off
          in the app's notification settings and the drive falls back to an ordinary card. -->
@@ -59,6 +62,13 @@
          silent on a targetSdk-30+ build. Declares we need to see + use TTS engines
          (the dialer/share/map intents resolve via startActivity, no query needed). -->
     <queries>
+        <!-- The Waze Mod app's Data API (data/WazeMod.kt). -->
+        <intent>
+            <action android:name="com.wazemod.api.action.BIND" />
+        </intent>
+        <intent>
+            <action android:name="com.wazemod.api.action.REQUEST_ACCESS" />
+        </intent>
         <intent>
             <action android:name="android.intent.action.TTS_SERVICE" />
         </intent>
@@ -351,6 +361,14 @@
                 <action android:name="app.vela.DEV" />
             </intent-filter>
         </receiver>
+        <service
+            android:name=".service.WazeLimitService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Shows the speed limit shared by Waze Mod in the status bar while driving" />
+        </service>
     </application>
 
 </manifest>

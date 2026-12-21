@@ -2714,13 +2714,12 @@ private fun BoxScope.NavCorner(
             .padding(start = if (landscapeChrome) besideStart else 16.dp, bottom = if (landscapeChrome) 16.dp else navBarClearance),
     )
     val drivingBox = drivingBar && state.myLocation != null
-    if (!navAway && app.vela.ui.SpeedDisplay.on.value && (((state.navigating && !state.showSteps && !state.editingStops) && state.mySpeed != null) || movingFree || drivingBox)) {
-        SpeedWidget(
-            speedMps = state.mySpeed,
-            limitKmh = postedLimitKmh,
-            imperial = Units.imperial.value,
-            upcomingLimitKmh = state.upcomingSpeedLimitKmh,
-            upcomingDistM = state.upcomingSpeedLimitDistM,
+    val onDrive = state.navigating && !state.showSteps && !state.editingStops
+    val showSpeed = app.vela.ui.SpeedDisplay.on.value && ((onDrive && state.mySpeed != null) || movingFree || drivingBox)
+    val waze = app.vela.data.WazeMod.data.value
+    val showWaze = (onDrive || movingFree || drivingBox) && !waze?.alerts.isNullOrEmpty()
+    if (!navAway && (showSpeed || showWaze)) {
+        androidx.compose.foundation.layout.Column(
             modifier = Modifier
                 .align(Alignment.BottomStart)
                 .navigationBarsPadding()
@@ -2730,9 +2729,19 @@ private fun BoxScope.NavCorner(
                 .padding(
                     start = if (beside) besideStart else 16.dp,
                     bottom = if (beside) 16.dp else if (state.navigating) navBarClearance else if (drivingBar) drivingClearance else 16.dp + chromeLift,
-                )
-                .popIn(),
-        )
+                ),
+            verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+        ) {
+            if (showWaze) app.vela.ui.WazeAlertCards(waze?.alerts.orEmpty())
+            if (showSpeed) SpeedWidget(
+                speedMps = state.mySpeed,
+                limitKmh = app.vela.data.WazeMod.limitKmh() ?: postedLimitKmh,
+                imperial = Units.imperial.value,
+                upcomingLimitKmh = state.upcomingSpeedLimitKmh,
+                upcomingDistM = state.upcomingSpeedLimitDistM,
+                modifier = Modifier.popIn(),
+            )
+        }
     }
 }
 

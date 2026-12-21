@@ -51,6 +51,16 @@ class VelaCarAppService : CarAppService() {
     @Inject lateinit var regionCatalog: app.vela.offline.RegionCatalog
     @Inject lateinit var maxspeedStore: app.vela.offline.MaxspeedOverlayStore
 
+    override fun onCreate() {
+        super.onCreate()
+        app.vela.data.WazeMod.acquire()
+    }
+
+    override fun onDestroy() {
+        app.vela.data.WazeMod.release()
+        super.onDestroy()
+    }
+
     // Allow ANY Android Auto / AAOS host to connect. Vela is sideloaded (never on Play) and must
     // "just work" on whatever head unit / DHU a user plugs into — the
     // standard release allowlist (hosts_allowlist_sample) rejects hosts it doesn't recognize, which

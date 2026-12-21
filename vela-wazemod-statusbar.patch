@@ -1,0 +1,325 @@
+diff --git a/FEATURES.md b/FEATURES.md
+index dc7c24f..3683e68 100644
+--- a/FEATURES.md
++++ b/FEATURES.md
+@@ -671,3 +671,4 @@ These need a Google sign-in or a Vela server, and Vela has neither.
+ - Syncing saved places between devices through an account.
+ 
+ - Alerts from Waze Mod (optional, off by default): its speed limit, cameras and hazards on the phone and the car map.
++- The speed limit from Waze Mod as a status bar icon (optional).
+diff --git a/app/src/main/AndroidManifest.xml b/app/src/main/AndroidManifest.xml
+index e1236bb..94f6197 100644
+--- a/app/src/main/AndroidManifest.xml
++++ b/app/src/main/AndroidManifest.xml
+@@ -20,6 +20,9 @@
+     <!-- Keeps voice/region/update downloads alive in the background (DownloadService, issue #212). -->
+     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
++    <!-- The Waze Mod speed limit in the status bar (service/WazeLimitService.kt). -->
++    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
++    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+     <!-- The drive as an Android 16 live update: the status bar chip and the lock screen bar
+          (issue #595). Normal permission with an app op, so the user can turn the promotion off
+          in the app's notification settings and the drive falls back to an ordinary card. -->
+@@ -358,6 +361,14 @@
+                 <action android:name="app.vela.DEV" />
+             </intent-filter>
+         </receiver>
++        <service
++            android:name=".service.WazeLimitService"
++            android:exported="false"
++            android:foregroundServiceType="specialUse">
++            <property
++                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
++                android:value="Shows the speed limit shared by Waze Mod in the status bar while driving" />
++        </service>
+     </application>
+ 
+ </manifest>
+diff --git a/app/src/main/java/app/vela/MainActivity.kt b/app/src/main/java/app/vela/MainActivity.kt
+index 244aeb4..62fc6bd 100644
+--- a/app/src/main/java/app/vela/MainActivity.kt
++++ b/app/src/main/java/app/vela/MainActivity.kt
+@@ -238,6 +238,7 @@ class MainActivity : ComponentActivity() {
+         super.onStart()
+         app.vela.ui.AppVisibility.foreground.value = true
+         app.vela.data.WazeMod.acquire()
++        app.vela.service.WazeLimitService.sync(this)
+         // A car connected with the phone locked can leave the car's location service refused or
+         // without location; started again from the foreground it gets it, and keeps it once the
+         // phone locks again (issue #1099).
+diff --git a/app/src/main/java/app/vela/data/WazeMod.kt b/app/src/main/java/app/vela/data/WazeMod.kt
+index 127c030..455a47b 100644
+--- a/app/src/main/java/app/vela/data/WazeMod.kt
++++ b/app/src/main/java/app/vela/data/WazeMod.kt
+@@ -20,11 +20,12 @@ import com.wazemod.api.IWazeModListener
+ object WazeMod {
+     enum class Status { OFF, MISSING, CONNECTING, NEEDS_ACCESS, CONNECTED }
+     data class Alert(val type: Int, val distanceM: Int, val value: Int, val delayMin: Int)
+-    data class Data(val limitKmh: Int, val alerts: List<Alert>)
++    data class Data(val limitKmh: Int, val overspeed: Boolean, val alerts: List<Alert>)
+ 
+     val on = mutableStateOf(false)
+     val status = mutableStateOf(Status.OFF)
+     val data = mutableStateOf<Data?>(null)
++    val statusBar = mutableStateOf(false)
+ 
+     private val main = Handler(Looper.getMainLooper())
+     private val expire = Runnable { data.value = null }
+@@ -36,6 +37,7 @@ object WazeMod {
+     fun init(context: Context) {
+         app = context.applicationContext
+         on.value = prefs(context).getBoolean(KEY, false)
++        statusBar.value = prefs(context).getBoolean(KEY_BAR, false)
+     }
+ 
+     fun set(context: Context, value: Boolean) {
+@@ -44,6 +46,12 @@ object WazeMod {
+         reconnect()
+     }
+ 
++    /** The status bar icon (service/WazeLimitService.kt). */
++    fun setStatusBar(context: Context, value: Boolean) {
++        statusBar.value = value
++        prefs(context).edit().putBoolean(KEY_BAR, value).apply()
++    }
++
+     /** The phone screen or a car session wants data. Pair with [release]. */
+     fun acquire() { if (++users == 1) connect() }
+     fun release() { if (users > 0 && --users == 0) disconnect() }
+@@ -134,7 +142,7 @@ object WazeMod {
+             .map { Alert(it.getInt("type"), it.getInt("distance_m"), it.getInt("value"), it.getInt("jam_delay_min")) }
+             .filter { it.type > 0 && it.distanceM >= 0 }
+             .sortedBy { it.distanceM }
+-        return Data(b.getInt("speed_limit"), alerts)
++        return Data(b.getInt("speed_limit"), b.getBoolean("overspeed"), alerts)
+     }
+ 
+     private fun prefs(c: Context) = c.getSharedPreferences("vela_settings", Context.MODE_PRIVATE)
+@@ -143,5 +151,6 @@ object WazeMod {
+     private const val ACTION_BIND = "com.wazemod.api.action.BIND"
+     private const val ACTION_ACCESS = "com.wazemod.api.action.REQUEST_ACCESS"
+     private const val KEY = "waze_mod_alerts"
++    private const val KEY_BAR = "waze_mod_status_bar"
+     private const val STALE_MS = 10_000L
+ }
+diff --git a/app/src/main/java/app/vela/service/WazeLimitService.kt b/app/src/main/java/app/vela/service/WazeLimitService.kt
+new file mode 100644
+index 0000000..28c8604
+--- /dev/null
++++ b/app/src/main/java/app/vela/service/WazeLimitService.kt
+@@ -0,0 +1,165 @@
++package app.vela.service
++
++import android.app.Notification
++import android.app.NotificationChannel
++import android.app.NotificationManager
++import android.app.PendingIntent
++import android.app.Service
++import android.content.Context
++import android.content.Intent
++import android.content.pm.ServiceInfo
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.PorterDuff
++import android.graphics.PorterDuffXfermode
++import android.graphics.Typeface
++import android.graphics.drawable.Icon
++import android.os.Build
++import android.os.Bundle
++import android.os.Handler
++import android.os.IBinder
++import android.os.Looper
++import android.os.SystemClock
++import app.vela.R
++import app.vela.data.WazeMod
++import app.vela.ui.WazeAlertText
++
++/**
++ * The limit Waze Mod shares, as a status bar icon, so it stays in view while another app is in
++ * front. Its own foreground service because the phone screen lets go of Waze Mod when it stops.
++ * Ends from its notification, with the switches, or after [IDLE_MS] with no data.
++ */
++class WazeLimitService : Service() {
++    private data class State(val limit: Int, val over: Boolean, val alert: String?)
++
++    private val main = Handler(Looper.getMainLooper())
++    private var shown: State? = null
++    private var lastData = 0L
++
++    private val tick = object : Runnable {
++        override fun run() {
++            val now = SystemClock.elapsedRealtime()
++            if (WazeMod.data.value != null) lastData = now
++            if (now - lastData > IDLE_MS) return stopSelf()
++            val state = read()
++            if (state != shown) {
++                shown = state
++                manager().notify(ID, build(state))
++            }
++            main.postDelayed(this, 1000)
++        }
++    }
++
++    override fun getResources(): android.content.res.Resources = app.vela.ui.AppLocale.appResources ?: super.getResources()
++
++    override fun onBind(intent: Intent?): IBinder? = null
++
++    override fun onCreate() {
++        super.onCreate()
++        // Default importance so the icon is not tucked away as a silent one; no sound.
++        val channel = NotificationChannel(CHANNEL, getString(R.string.wazemod_bar_channel), NotificationManager.IMPORTANCE_DEFAULT)
++        channel.setSound(null, null)
++        channel.enableVibration(false)
++        channel.setShowBadge(false)
++        manager().createNotificationChannel(channel)
++        WazeMod.acquire()
++        main.post(tick)
++    }
++
++    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
++        if (intent?.action == STOP) {
++            stopSelf()
++            return START_NOT_STICKY
++        }
++        lastData = SystemClock.elapsedRealtime()
++        val state = read().also { shown = it }
++        if (Build.VERSION.SDK_INT >= 34) {
++            startForeground(ID, build(state), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
++        } else {
++            startForeground(ID, build(state))
++        }
++        return START_NOT_STICKY
++    }
++
++    override fun onDestroy() {
++        main.removeCallbacks(tick)
++        WazeMod.release()
++        super.onDestroy()
++    }
++
++    private fun manager() = getSystemService(NotificationManager::class.java)
++
++    private fun read(): State {
++        val d = WazeMod.data.value
++        return State(d?.limitKmh ?: 0, d?.overspeed == true, d?.alerts?.firstOrNull()?.let(WazeAlertText::line))
++    }
++
++    private fun build(s: State): Notification {
++        val stop = PendingIntent.getService(
++            this, 1, Intent(this, WazeLimitService::class.java).setAction(STOP), PendingIntent.FLAG_IMMUTABLE,
++        )
++        val open = packageManager.getLaunchIntentForPackage(packageName)
++            ?.let { PendingIntent.getActivity(this, 0, it, PendingIntent.FLAG_IMMUTABLE) }
++        val number = if (s.limit > 0) s.limit.toString() else "--"
++        val builder = Notification.Builder(this, CHANNEL)
++            .setSmallIcon(Icon.createWithBitmap(sign(number, s.over)))
++            .setContentTitle(
++                if (s.limit > 0) getString(R.string.wazemod_bar_limit, s.limit) else getString(R.string.wazemod_bar_waiting),
++            )
++            .setContentText(s.alert)
++            .setContentIntent(open)
++            .setDeleteIntent(stop)
++            .addAction(Notification.Action.Builder(null, getString(R.string.wazemod_bar_hide), stop).build())
++            .setOngoing(true)
++            .setOnlyAlertOnce(true)
++            .setShowWhen(false)
++        if (Build.VERSION.SDK_INT >= 31) builder.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
++        if (Build.VERSION.SDK_INT >= 36) {
++            // Android 16 Live Update: a status bar chip with the number as text.
++            builder.setShortCriticalText(number)
++            builder.addExtras(Bundle().apply { putBoolean("android.requestPromotedOngoing", true) })
++        }
++        return builder.build()
++    }
++
++    // The system keeps only the alpha of a small icon: a ring around the number, or, over the
++    // limit, a solid disc with the number cut out.
++    private fun sign(number: String, over: Boolean): Bitmap {
++        val bitmap = Bitmap.createBitmap(96, 96, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(bitmap)
++        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
++        if (over) {
++            canvas.drawCircle(48f, 48f, 48f, paint)
++        } else {
++            paint.style = Paint.Style.STROKE
++            paint.strokeWidth = 7f
++            canvas.drawCircle(48f, 48f, 44f, paint)
++            paint.style = Paint.Style.FILL
++        }
++        paint.textAlign = Paint.Align.CENTER
++        paint.typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
++        paint.textSize = if (number.length >= 3) 48f else 62f
++        if (over) paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.CLEAR)
++        canvas.drawText(number, 48f, 48f - (paint.ascent() + paint.descent()) / 2f, paint)
++        return bitmap
++    }
++
++    companion object {
++        /** Start or stop to match the two switches. Call from a visible screen. */
++        fun sync(context: Context) {
++            val intent = Intent(context, WazeLimitService::class.java)
++            if (WazeMod.on.value && WazeMod.statusBar.value) {
++                runCatching { context.startForegroundService(intent) }
++            } else {
++                context.stopService(intent)
++            }
++        }
++
++        private const val STOP = "app.vela.action.STOP_WAZE_LIMIT"
++        private const val CHANNEL = "waze_limit"
++        private const val ID = 4711
++        private const val IDLE_MS = 15 * 60_000L
++    }
++}
+diff --git a/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt b/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
+index 40970a8..0e400a2 100644
+--- a/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
++++ b/app/src/main/java/app/vela/ui/settings/sections/NavigationSettings.kt
+@@ -663,7 +663,10 @@ private fun WazeModRows() {
+     ToggleRow(
+         label = stringResource(R.string.settings_wazemod),
+         checked = waze.on.value,
+-        onCheckedChange = { waze.set(context, it) },
++        onCheckedChange = {
++            waze.set(context, it)
++            app.vela.service.WazeLimitService.sync(context)
++        },
+         hint = stringResource(R.string.settings_wazemod_hint),
+     )
+     if (!waze.on.value) return
+@@ -676,4 +679,17 @@ private fun WazeModRows() {
+     androidx.compose.material3.TextButton(
+         onClick = { waze.accessIntent(context)?.let { runCatching { ask.launch(it) } } },
+     ) { Text(stringResource(state)) }
++    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
++        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
++    ) { app.vela.service.WazeLimitService.sync(context) }
++    ToggleRow(
++        label = stringResource(R.string.settings_wazemod_bar),
++        checked = waze.statusBar.value,
++        onCheckedChange = {
++            waze.setStatusBar(context, it)
++            app.vela.service.WazeLimitService.sync(context)
++            if (it && android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
++        },
++        hint = stringResource(R.string.settings_wazemod_bar_hint),
++    )
+ }
+diff --git a/app/src/main/res/values/strings.xml b/app/src/main/res/values/strings.xml
+index 0e9d8a1..04f30a2 100644
+--- a/app/src/main/res/values/strings.xml
++++ b/app/src/main/res/values/strings.xml
+@@ -1830,4 +1830,10 @@
+     <string name="wazemod_needs_access">Tap to allow access in Waze Mod</string>
+     <string name="wazemod_missing">Waze Mod V14 or later not found</string>
+     <string name="wazemod_connecting">Connecting. Tap to allow access</string>
++    <string name="settings_wazemod_bar">Speed limit in the status bar</string>
++    <string name="settings_wazemod_bar_hint">Shows the limit from Waze Mod as a status bar icon, also over other apps. The icon turns solid when you are over the limit.</string>
++    <string name="wazemod_bar_channel">Waze Mod speed limit</string>
++    <string name="wazemod_bar_limit">Speed limit %1$d km/h</string>
++    <string name="wazemod_bar_waiting">Waiting for a speed limit</string>
++    <string name="wazemod_bar_hide">Hide</string>
+ </resources>

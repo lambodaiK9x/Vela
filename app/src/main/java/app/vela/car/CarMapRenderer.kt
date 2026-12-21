@@ -755,7 +755,7 @@ class CarMapRenderer(
                 // Read in a free drive too ([signMoving]), so the sign shows beside the car's lists
                 // while the car moves.
                 speedLimitKmh = if ((navigating() || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) // hidden: no lookup either
-                    CarRoadLimit.at(here)
+                    app.vela.data.WazeMod.limitKmh() ?: CarRoadLimit.at(here)
                 else null
                 // The route's lights, signs and cameras: the phone controller's through CarBridge, or
                 // loaded here once a second for a drive no phone controller serves (ensureCarCorridor).
@@ -1982,6 +1982,7 @@ class CarMapRenderer(
             // Settings > Navigation "Show speed and speed limit" is off (issue #625).
             if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
             if (state.navigating) runCatching { drawRoadName(canvas) }
+            if (state.navigating || driveScreen || signMoving) runCatching { CarWazeAlerts.draw(canvas, safeArea(), glanceScale()) }
             runCatching { drawAttribution(canvas) }
         } finally {
             runCatching { s.unlockCanvasAndPost(canvas) }
@@ -2002,6 +2003,7 @@ class CarMapRenderer(
         runCatching { drawPuck(canvas, proj, cam.bearing, cam.tilt, here) }
         if ((state.navigating || driveScreen || signMoving) && app.vela.ui.SpeedDisplay.on.value) runCatching { drawSpeed(canvas) }
         if (state.navigating) runCatching { drawRoadName(canvas) }
+        if (state.navigating || driveScreen || signMoving) runCatching { CarWazeAlerts.draw(canvas, safeArea(), glanceScale()) }
         runCatching { drawAttribution(canvas) }
     }
 

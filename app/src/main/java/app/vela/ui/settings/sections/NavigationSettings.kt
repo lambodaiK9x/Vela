@@ -518,6 +518,8 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
             onCheckedChange = { app.vela.ui.SpeedingAlert.set(context, it) },
             hint = stringResource(R.string.settings_speeding_alert_hint),
         )
+        GroupDivider()
+        WazeModRows()
         // Warning before the posted limit ahead drops sharply (issue #857): off by default, with
         // the size of drop and the voice nested under it. The logic is in :core LimitDrops.
         GroupDivider()
@@ -652,4 +654,46 @@ internal fun NavigationSettingsScreen(vm: MapViewModel, onBack: () -> Unit) {
         }
         Spacer(Modifier.height(24.dp))
     }
+}
+
+/** The Waze Mod switch, its connection state and the grant button. */
+@Composable
+private fun WazeModRows() {
+    val context = LocalContext.current
+    val waze = app.vela.data.WazeMod
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult(),
+    ) { waze.reconnect() }
+    ToggleRow(
+        label = stringResource(R.string.settings_wazemod),
+        checked = waze.on.value,
+        onCheckedChange = {
+            waze.set(context, it)
+            app.vela.service.WazeLimitService.sync(context)
+        },
+        hint = stringResource(R.string.settings_wazemod_hint),
+    )
+    if (!waze.on.value) return
+    val state = when (waze.status.value) {
+        app.vela.data.WazeMod.Status.CONNECTED -> R.string.wazemod_connected
+        app.vela.data.WazeMod.Status.NEEDS_ACCESS -> R.string.wazemod_needs_access
+        app.vela.data.WazeMod.Status.MISSING -> R.string.wazemod_missing
+        else -> R.string.wazemod_connecting
+    }
+    androidx.compose.material3.TextButton(
+        onClick = { waze.accessIntent(context)?.let { runCatching { ask.launch(it) } } },
+    ) { Text(stringResource(state)) }
+    val askNotify = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { app.vela.service.WazeLimitService.sync(context) }
+    ToggleRow(
+        label = stringResource(R.string.settings_wazemod_bar),
+        checked = waze.statusBar.value,
+        onCheckedChange = {
+            waze.setStatusBar(context, it)
+            app.vela.service.WazeLimitService.sync(context)
+            if (it && android.os.Build.VERSION.SDK_INT >= 33) askNotify.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        },
+        hint = stringResource(R.string.settings_wazemod_bar_hint),
+    )
 }

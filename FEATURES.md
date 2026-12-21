@@ -675,3 +675,6 @@ These need a Google sign-in or a Vela server, and Vela has neither.
 - A timeline of where you have been.
 - Live busyness. Popular times shows the typical week.
 - Syncing saved places between devices through an account.
+
+- Alerts from Waze Mod (optional, off by default): its speed limit, cameras and hazards on the phone and the car map.
+- The speed limit from Waze Mod as a status bar icon (optional).

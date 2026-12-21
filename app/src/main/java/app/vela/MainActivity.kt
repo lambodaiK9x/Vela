@@ -237,6 +237,8 @@ class MainActivity : ComponentActivity() {
     override fun onStart() {
         super.onStart()
         app.vela.ui.AppVisibility.foreground.value = true
+        app.vela.data.WazeMod.acquire()
+        app.vela.service.WazeLimitService.sync(this)
         // A car connected with the phone locked can leave the car's location service refused or
         // without location; started again from the foreground it gets it, and keeps it once the
         // phone locks again (issue #1099).
@@ -246,6 +248,7 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         app.vela.ui.AppVisibility.foreground.value = false
+        app.vela.data.WazeMod.release()
         app.vela.ui.StartView.saveLast(this) // the view the map was left on, for the next launch
     }
 
