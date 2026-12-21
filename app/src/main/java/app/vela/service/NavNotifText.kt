@@ -4,6 +4,7 @@ import app.vela.R
 import app.vela.core.model.ManeuverType
 import app.vela.core.nav.CardSteps
 import app.vela.core.nav.NavSession
+import kotlin.math.roundToInt
 
 /**
  * What the drive's notification says: its title, the distance on the live update's status chip
@@ -40,6 +41,57 @@ internal object NavNotifText {
             meters != null && meters > 0.0 -> str(R.string.navservice_notif_title_in_distance, arrayOf(dist(meters), shown(s.maneuverText)))
             else -> shown(s.maneuverText)
         }
+    }
+
+    /** The version of [data]'s keys. Raise it when a key changes meaning or goes away. */
+    const val DATA_VERSION = 1
+
+    /**
+     * The drive card's figures as separate values, put in the notification's extras so that a
+     * notification listener reads them without cutting up the title. Keys start with
+     * "app.vela.nav."; values are Int, Long, Boolean or String, and a key with nothing to say is
+     * left out. Distances are meters whatever the units on screen. It follows [title] and [glyph]:
+     * off the route there is no distance, turn or road. [nowMs] is the wall clock.
+     */
+    fun data(s: NavSession.State, nowMs: Long, shown: (String) -> String = { it }): Map<String, Any> {
+        val out = LinkedHashMap<String, Any>()
+        fun put(key: String, value: Any) { out["app.vela.nav.$key"] = value }
+        fun text(key: String, value: String?) { if (!value.isNullOrBlank()) put(key, shown(value)) }
+        val lead = lead(s)
+        val status = when {
+            s.arrived -> "arrived"
+            lead is CardSteps.Lead.Off -> if (lead.why == CardSteps.OffLine.REROUTING) "rerouting" else "no_signal"
+            lead is CardSteps.Lead.ToTrack -> "to_track"
+            lead is CardSteps.Lead.Stop -> "stop"
+            s.maneuverText.isEmpty() -> "starting"
+            else -> "turn"
+        }
+        put("version", DATA_VERSION)
+        put("status", status)
+        put("paused", s.paused)
+        glyph(s)?.let { put("maneuver", it.name) }
+        if (s.arrived) return out
+        chipMeters(s)?.let { put("distance_m", it.roundToInt()) }
+        when (lead) {
+            is CardSteps.Lead.Stop -> put("stop_name", lead.label)
+            is CardSteps.Lead.ToTrack -> text("instruction", s.maneuverText)
+            is CardSteps.Lead.Step -> {
+                text("instruction", s.maneuverText)
+                s.route?.maneuvers?.getOrNull(s.nav.stepIndex)?.let { m ->
+                    text("road", m.road)
+                    text("road_ref", m.ref)
+                    m.roundaboutExit?.let { put("roundabout_exit", it) }
+                }
+            }
+            is CardSteps.Lead.Off -> Unit
+        }
+        // As on the card's second line: the next stop's figures while one is ahead.
+        val seconds = s.nextStop?.seconds ?: s.remainingDuration
+        put("eta_ms", nowMs + (seconds * 1000).toLong())
+        put("remaining_s", seconds.roundToInt())
+        put("remaining_m", (s.nextStop?.distanceM ?: s.remainingDistance).roundToInt())
+        put("eta_to_stop", s.nextStop != null)
+        return out
     }
 
     /** The live update chip's distance, or null for no chip text. */

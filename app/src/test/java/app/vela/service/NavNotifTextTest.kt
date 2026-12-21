@@ -37,6 +37,28 @@ class NavNotifTextTest {
         assertEquals(ManeuverType.TURN_LEFT, NavNotifText.glyph(onRoute))
     }
 
+    @Test fun `the extras give the turn's figures as separate values`() {
+        val named = onRoute.copy(
+            route = route.copy(legs = listOf(RouteLeg(800.0, 90.0, null, listOf(left.copy(road = "W Covell Blvd"))))),
+            remainingDistance = 800.0, remainingDuration = 90.0,
+        )
+        val d = NavNotifText.data(named, 1_000L)
+        assertEquals("turn", d["app.vela.nav.status"])
+        assertEquals(300, d["app.vela.nav.distance_m"])
+        assertEquals("TURN_LEFT", d["app.vela.nav.maneuver"])
+        assertEquals("W Covell Blvd", d["app.vela.nav.road"])
+        assertEquals(91_000L, d["app.vela.nav.eta_ms"])
+        assertEquals(800, d["app.vela.nav.remaining_m"])
+    }
+
+    @Test fun `the extras give no distance, turn or road off the route`() {
+        val d = NavNotifText.data(onRoute.copy(nav = onRoute.nav.copy(offRoute = true)), 0L)
+        assertEquals("rerouting", d["app.vela.nav.status"])
+        assertNull(d["app.vela.nav.distance_m"])
+        assertNull(d["app.vela.nav.maneuver"])
+        assertNull(d["app.vela.nav.road"])
+    }
+
     @Test fun `off the route it says rerouting, with no distance and no turn`() {
         val missed = onRoute.copy(nav = onRoute.nav.copy(offRoute = true))
         assertEquals("Rerouting…", NavNotifText.title(missed, str, dist))

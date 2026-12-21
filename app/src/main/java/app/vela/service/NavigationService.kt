@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
 import android.os.Build
+import android.os.Bundle
 import android.os.IBinder
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -278,6 +279,22 @@ class NavigationService : Service() {
         return NavNotifText.title(s, { id, args -> getString(id, *args) }, ::formatDistance) { app.vela.ui.nav.DriveNames.text(it, latin) }
     }
 
+    /** [NavNotifText.data] as the notification's extras. */
+    private fun navExtras(s: NavSession.State): Bundle {
+        val latin = app.vela.ui.nav.DriveNames.dict(voice.roadNameLatin, s.route)
+        val data = NavNotifText.data(s, System.currentTimeMillis()) { app.vela.ui.nav.DriveNames.text(it, latin) }
+        return Bundle().apply {
+            data.forEach { (key, value) ->
+                when (value) {
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    else -> putString(key, value.toString())
+                }
+            }
+        }
+    }
+
     /** Off when the user turned the turn channel off: the drive's card would vanish while on it. */
     private fun turnChannelOn(): Boolean =
         Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
@@ -349,6 +366,7 @@ class NavigationService : Service() {
         val turnChannel = alert || android.os.SystemClock.elapsedRealtime() < alertUntilMs
         val b = NotificationCompat.Builder(this, if (turnChannel) TURN_CHANNEL_ID else CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_nav)
+            .addExtras(navExtras(s))
             .setContentTitle(title)
             .setContentText(text)
             .setLargeIcon(largeIcon)
