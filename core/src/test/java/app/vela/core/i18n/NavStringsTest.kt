@@ -325,7 +325,7 @@ class NavStringsTest {
     }
 
     @Test fun `every registered language produces non-blank nav strings and keeps road names`() {
-        val langs = listOf("fr", "de", "es", "it", "pt", "nl", "ru", "pl", "sv", "uk", "hu", "ro", "zh", "ja", "th", "he")
+        val langs = listOf("fr", "de", "es", "it", "pt", "nl", "ru", "pl", "sv", "uk", "hu", "ro", "zh", "ja", "th", "he", "vi")
         for (code in langs) {
             val ns = NavStringsRegistry.forLanguage(code)
             assertEquals("$code should map to its own NavStrings", code, ns.locale.language)
@@ -363,7 +363,7 @@ class NavStringsTest {
             "Couldn't include", "Your destination", "You will arrive", "Follow signs", "At the light",
             "At the next", "At the stop", "Go past", "Parking lot", "Taking the", "to stay on",
         ).map { Regex("\\b" + Regex.escape(it.trim()) + "\\b") }
-        for (code in listOf("fr", "de", "es", "it", "pt", "pt-br", "nl", "ru", "pl", "sv", "uk", "hu", "ro", "zh", "zh-tw", "ja", "th", "he", "fa")) {
+        for (code in listOf("fr", "de", "es", "it", "pt", "pt-br", "nl", "ru", "pl", "sv", "uk", "hu", "ro", "zh", "zh-tw", "ja", "th", "he", "fa", "vi")) {
             val ns = NavStringsRegistry.forLanguage(code)
             val turn = ns.phrase("turn", "left", "Elm St", null, null, null)
             val exit = ns.phrase("off ramp", null, null, "Sacramento", "52", null)
@@ -417,7 +417,7 @@ class NavStringsTest {
             // Hebrew directional adverbs; the noun "ימין" ends in a FINAL nun (ן), which is NOT a
             // substring of the emitted "ימינה" (medial נ) — so match the emitted forms themselves.
             "sv" to ("vänster" to "höger"), "uk" to ("лів" to "прав"), "he" to ("שמאלה" to "ימינה"),
-            "ro" to ("stânga" to "dreapta"), "th" to ("ซ้าย" to "ขวา"),
+            "ro" to ("stânga" to "dreapta"), "th" to ("ซ้าย" to "ขวา"), "vi" to ("trái" to "phải"),
         )
         for ((code, words) in sideWords) {
             val ns = NavStringsRegistry.forLanguage(code)

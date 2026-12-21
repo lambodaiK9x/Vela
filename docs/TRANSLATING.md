@@ -1,6 +1,6 @@
 # Languages and translating
 
-Vela's interface is offered in 22 languages. Translations are done by the community on
+Vela's interface is offered in 23 languages. Translations are done by the community on
 Weblate:
 
 **<https://hosted.weblate.org/engage/vela-maps/>**
@@ -34,6 +34,7 @@ are separate systems, so support differs by language.
 | Thai | `th` | yes | yes | system voice | yes |
 | Hebrew | `he` | yes | yes | system voice | yes |
 | Persian | `fa` | yes | yes | yes (Ganji Adabi) | yes |
+| Vietnamese | `vi` | yes | yes | system voice | not tried |
 
 - **App text** means the language has its own string file. A string nobody has translated yet
   shows in English. Categories, hours and open or closed lines from Google arrive in the app

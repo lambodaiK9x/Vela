@@ -10475,7 +10475,9 @@ its directory. One is forgiven, because a process killed mid-load strands the co
 
 ### 9.4 Interface language
 
-The picker has 22 languages (`AppLocale.SUPPORTED`). Thai (`th`) has the full interface, its own spoken
+The picker has 23 languages (`AppLocale.SUPPORTED`). Vietnamese (`vi`) has the full interface, its own spoken
+guidance (`ViNavStrings`) and the phone's own Vietnamese voice; Google is still asked in English for it, because
+`SearchParser` has no Vietnamese open and closed words yet. Thai (`th`) has the full interface, its own spoken
 guidance (`ThNavStrings`) and the phone's own Thai voice; Google is still asked in English for
 Thai, because `SearchParser` has no Thai open and closed words yet. Estonian (`et`) and Maltese (`mt`) have
 partial translations from Weblate and English spoken guidance. Romanian (`ro`) has a partial translation, its own

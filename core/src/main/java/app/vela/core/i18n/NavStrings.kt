@@ -3342,6 +3342,7 @@ object NavStringsRegistry {
         "zh-tw" -> ZhTwNavStrings
         "ja" -> JaNavStrings
         "th" -> ThNavStrings
+        "vi" -> ViNavStrings
         "he", "iw" -> HeNavStrings // JDK 17+ normalizes the old code "iw" → "he"; accept both
         "fa" -> FaNavStrings
         else -> EnNavStrings
