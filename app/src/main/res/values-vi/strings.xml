@@ -897,7 +897,7 @@
     <string name="mapvm_saved_addresses_offline">Đã lưu %1$d địa chỉ và %2$d đường phố để định tuyến ngoại tuyến</string>
     <string name="navservice_notif_title_arrived">Đã đến nơi</string>
     <string name="navservice_notif_title_navigating">Đang dẫn đường</string>
-    <string name="navservice_notif_title_in_distance">Sau %1$s · %2$s</string>
+    <string name="navservice_notif_title_in_distance">%1$s · %2$s</string>
     <string name="navservice_notif_text_remaining">%1$s · %2$s</string>
     <string name="navservice_notif_text_faster_saving"> · có lộ trình nhanh hơn %1$s</string>
     <string name="navservice_notif_text_faster_available"> · có lộ trình nhanh hơn</string>
