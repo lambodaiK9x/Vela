@@ -77,6 +77,7 @@ object ValhallaRouter {
     internal fun requestJson(
         points: List<LatLng>, alternates: Boolean, motorbike: Boolean, headingDeg: Double?,
         topKph: Int = RoutingPrefs.motorbikeTopKph, usePrimary: Double = RoutingPrefs.motorbikePrimary,
+        useHills: Double = RoutingPrefs.motorbikeHills, useLiving: Double = RoutingPrefs.motorbikeLiving,
     ): String {
         val costing = if (motorbike) "motor_scooter" else "bicycle"
         return buildJsonObject {
@@ -104,6 +105,8 @@ object ValhallaRouter {
                         val (top, primary) = scooterOptions(topKph, usePrimary)
                         put("top_speed", top)
                         put("use_primary", primary)
+                        put("use_hills", useHills.coerceIn(0.0, 1.0))
+                        put("use_living_streets", useLiving.coerceIn(0.0, 1.0))
                     } else {
                         put("bicycle_type", BICYCLE_TYPE)
                         put("use_roads", USE_ROADS)

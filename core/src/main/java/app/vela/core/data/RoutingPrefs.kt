@@ -15,13 +15,18 @@ object RoutingPrefs {
      * Motorbike trips use the open router's motor_scooter profile, tuned by two settings
      * (Settings, Navigation). The top speed, km/h from 20 to 120: besides setting the time, it is
      * the speed above which a road counts as too fast to take, so a higher number lets a route use
-     * faster roads. And how willing the rider is to use primary roads, 0 to 1. The defaults are
-     * the profile's own (45 km/h, 0.5). Every motorbike request reads them, reroutes included.
+     * faster roads. And how willing the rider is to use primary roads, hills and living streets,
+     * 0 to 1 each. Defaults: 70 km/h, primary 1, hills 1, living streets 0.5, chosen to bring routes
+     * closer to Google's. Every motorbike request reads them, reroutes included.
      */
     @Volatile var motorbikeTopKph: Int = MOTORBIKE_TOP_KPH_DEFAULT
     @Volatile var motorbikePrimary: Double = MOTORBIKE_PRIMARY_DEFAULT
-    const val MOTORBIKE_TOP_KPH_DEFAULT = 45
-    const val MOTORBIKE_PRIMARY_DEFAULT = 0.5
+    @Volatile var motorbikeHills: Double = MOTORBIKE_HILLS_DEFAULT
+    @Volatile var motorbikeLiving: Double = MOTORBIKE_LIVING_DEFAULT
+    const val MOTORBIKE_TOP_KPH_DEFAULT = 70
+    const val MOTORBIKE_PRIMARY_DEFAULT = 1.0
+    const val MOTORBIKE_HILLS_DEFAULT = 1.0
+    const val MOTORBIKE_LIVING_DEFAULT = 0.5
 
     /** The route chooser's sticky avoid toggles (drive only). The NAV SESSION reads these for its
      *  own fetches (reroutes, rechecks, added stops, route naming): they used to call directions()

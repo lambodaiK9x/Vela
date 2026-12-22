@@ -50,7 +50,7 @@ internal fun MotorbikeRow() {
         )
         listOf(
             MotorbikeRoute.PRIMARY_LESS to stringResource(R.string.settings_motorbike_primary_less),
-            RoutingPrefs.MOTORBIKE_PRIMARY_DEFAULT to stringResource(R.string.settings_motorbike_primary_normal),
+            MotorbikeRoute.PRIMARY_NORMAL to stringResource(R.string.settings_motorbike_primary_normal),
             MotorbikeRoute.PRIMARY_MORE to stringResource(R.string.settings_motorbike_primary_more),
         ).forEach { (value, label) ->
             SelectableRow(
@@ -59,5 +59,28 @@ internal fun MotorbikeRow() {
                 onClick = { MotorbikeRoute.setPrimary(context, value) },
             )
         }
+        Choices(
+            R.string.settings_motorbike_hills, MotorbikeRoute.HILLS,
+            listOf(R.string.settings_motorbike_hills_less, R.string.settings_motorbike_normal, R.string.settings_motorbike_hills_more),
+            MotorbikeRoute.hills.value,
+        ) { MotorbikeRoute.setHills(context, it) }
+        Choices(
+            R.string.settings_motorbike_living, MotorbikeRoute.LIVING,
+            listOf(R.string.settings_motorbike_living_less, R.string.settings_motorbike_normal, R.string.settings_motorbike_living_more),
+            MotorbikeRoute.living.value,
+        ) { MotorbikeRoute.setLiving(context, it) }
+    }
+}
+
+@Composable
+private fun Choices(title: Int, values: List<Double>, labels: List<Int>, current: Double, onPick: (Double) -> Unit) {
+    Text(
+        stringResource(title),
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+    )
+    values.zip(labels).forEach { (value, label) ->
+        SelectableRow(label = stringResource(label), selected = current == value, onClick = { onPick(value) })
     }
 }

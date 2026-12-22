@@ -183,8 +183,8 @@ What Vela Maps does today, one line per feature. How each one works is in [SPEC.
   the corners behind. "Bike routes prefer bike lanes and quiet streets" is on by default.
 - Motorbike trips are planned on the open router's motor scooter profile, which uses the roads
   the map data open to scooters. No car router is used for them. Settings, Navigation,
-  Motorbike route sets the top speed (45 to 70 km/h, 45 by default) and whether main roads are
-  avoided, normal or preferred. The top speed is also the speed above which a road is avoided, so
+  Motorbike route sets the top speed (45 to 70 km/h, 70 by default), main roads (preferred by
+  default), hills and living streets. The top speed is also the speed above which a road is avoided, so
   a higher number changes which roads a route uses and not only its time. A change applies to the
   next route, reroutes included.
 - Ride a GPX track: open or share a `.gpx` file with Vela and the trip to its end follows the

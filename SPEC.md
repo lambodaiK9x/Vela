@@ -281,7 +281,7 @@ is on one of the hosts the compiled addresses use (`CalibrationStore.ALLOWED_HOS
 | Driving line, traffic, alternates | `GET /maps/preview/directions?authuser=0&hl=en&gl=us&pb=<DirectionsPb>` (4.1) |
 | Steps | FOSSGIS OSRM, `routing.openstreetmap.de/<backend>/route/v1/driving/<coords>?overview=full&geometries=polyline6&steps=true`, backend `routed-car`, `routed-bike` or `routed-foot` |
 | Map match; safety-weighted bicycle | FOSSGIS Valhalla, `valhalla1.openstreetmap.de`: `/trace_route` and `/trace_attributes`; `/route` with costing `bicycle`, `use_roads` 0.1 |
-| Motorbike route | FOSSGIS Valhalla `/route` with costing `motor_scooter`: `top_speed` and `use_primary` from Settings, Navigation (`RoutingPrefs.motorbikeTopKph`, 20 to 120 km/h, default 45; `RoutingPrefs.motorbikePrimary`, 0 to 1, default 0.5), the profile's own defaults. No car router is used for it |
+| Motorbike route | FOSSGIS Valhalla `/route` with costing `motor_scooter`: `top_speed`, `use_primary`, `use_hills` and `use_living_streets` from Settings, Navigation (`RoutingPrefs.motorbikeTopKph`, 20 to 120 km/h, default 70; `motorbikePrimary` 1, `motorbikeHills` 1, `motorbikeLiving` 0.5, each 0 to 1). No car router is used for it |
 | Photos | `POST .../batchexecute?rpcids=hspqX` (3.7); the page walk as fallback and for photo categories |
 | Reviews | hidden scrape of the place's `?cid=` page; the `qv9Egd` feed behind `nativeReviewFeed` (3.7) |
 | Place details | the search endpoint with name plus address (`placeDetails`); the details page as last resort |

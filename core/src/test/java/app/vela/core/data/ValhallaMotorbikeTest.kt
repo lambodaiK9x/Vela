@@ -55,9 +55,12 @@ class ValhallaMotorbikeTest {
     }
 
     @Test
-    fun `the defaults are the profile's own`() {
-        assertEquals(45, RoutingPrefs.MOTORBIKE_TOP_KPH_DEFAULT)
-        assertEquals(0.5, RoutingPrefs.MOTORBIKE_PRIMARY_DEFAULT, 0.0)
+    fun `the defaults are the ones chosen on the Valhalla page`() {
+        assertEquals(70, RoutingPrefs.MOTORBIKE_TOP_KPH_DEFAULT)
+        assertEquals(1.0, RoutingPrefs.MOTORBIKE_PRIMARY_DEFAULT, 0.0)
+        val opts = options(body(listOf(a, b)), "motor_scooter")
+        assertEquals(1.0, opts["use_hills"]!!.jsonPrimitive.doubleOrNull!!, 1e-9)
+        assertEquals(0.5, opts["use_living_streets"]!!.jsonPrimitive.doubleOrNull!!, 1e-9)
     }
 
     @Test

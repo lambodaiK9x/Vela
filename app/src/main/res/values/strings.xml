@@ -91,8 +91,15 @@
     <string name="settings_motorbike_speed_value">%1$d km/h</string>
     <string name="settings_motorbike_primary">Main roads</string>
     <string name="settings_motorbike_primary_less">Avoid main roads</string>
-    <string name="settings_motorbike_primary_normal">Normal (default)</string>
+    <string name="settings_motorbike_primary_normal">Normal</string>
     <string name="settings_motorbike_primary_more">Prefer main roads</string>
+    <string name="settings_motorbike_hills">Hills</string>
+    <string name="settings_motorbike_hills_less">Avoid hills</string>
+    <string name="settings_motorbike_hills_more">Hills are fine</string>
+    <string name="settings_motorbike_living">Living streets</string>
+    <string name="settings_motorbike_living_less">Avoid living streets</string>
+    <string name="settings_motorbike_living_more">Prefer living streets</string>
+    <string name="settings_motorbike_normal">Normal</string>
     <string name="settings_mode_transit">Transit</string>
     <string name="settings_vibrate_hint">Direction-coded buzzes at each turn, distinct for left vs right, so you can follow a route by feel. Set it per travel mode (e.g. on for cycling and walking, off while driving).</string>
     <string name="settings_keep_screen_on">Keep screen on while navigating</string>
