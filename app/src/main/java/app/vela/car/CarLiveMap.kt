@@ -501,6 +501,8 @@ internal class CarLiveMap(private val carContext: CarContext, private val r: Car
         }
         layers?.ground = { groundBox() }
         r.applyOverlays(host, r.nav())
+        runCatching { app.vela.ui.map.VietnamSeas.apply(st, r.isNight()) }
+            .onFailure { Log.w(TAG, "VietnamSeas failed: $it") }
         wake()
     }
 

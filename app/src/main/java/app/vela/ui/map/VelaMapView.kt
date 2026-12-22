@@ -6041,6 +6041,7 @@ fun VelaMapView(
                 ensureTraffic(style, trafficOn && !driveLive && !app.vela.ui.GoogleFree.on.value)
                 ensureTransit(style, transitOn, accentMetro, accentTrains)
                 ensureTopography(style, topographyOn)
+                VietnamSeas.apply(style, darkTheme)
             }
         } else {
             styleRef?.let {

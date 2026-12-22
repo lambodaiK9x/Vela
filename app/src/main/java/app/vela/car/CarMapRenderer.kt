@@ -660,7 +660,7 @@ class CarMapRenderer(
      *  "System" choice defers to the car's own day/night. A driver who set Vela to dark got a
      *  light car map because the head unit said day (user 2026-09-22); Google's app follows the
      *  car, but Vela has a theme setting and the car is one more screen it applies to. */
-    private fun isNight(): Boolean {
+    internal fun isNight(): Boolean {
         // A look Vela does not paint is as dark as it comes, as on the phone, also when the bundled
         // Liberty stands in for it offline. The look the loaded style was planned for: a look
         // picked a moment ago does not repaint the old style before the new one loads.
