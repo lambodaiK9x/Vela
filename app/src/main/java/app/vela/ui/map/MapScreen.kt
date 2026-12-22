@@ -1,5 +1,6 @@
 package app.vela.ui.map
 
+import app.vela.ui.WazeAlertCorner
 import app.vela.ui.icons.Sym
 import app.vela.ui.icons.SymOutlined
 
@@ -2718,7 +2719,7 @@ private fun BoxScope.NavCorner(
     val showSpeed = app.vela.ui.SpeedDisplay.on.value && ((onDrive && state.mySpeed != null) || movingFree || drivingBox)
     val waze = app.vela.data.WazeMod.data.value
     val showWaze = (onDrive || movingFree || drivingBox) && !waze?.alerts.isNullOrEmpty()
-    if (!navAway && showWaze) app.vela.ui.WazeAlertCorner(
+    if (!navAway && showWaze) WazeAlertCorner(
         waze?.alerts.orEmpty(), if (state.navigating) NavChromeEdges.bannerBottomPx else 0, landscapeChrome,
     )
     if (!navAway && showSpeed) {
