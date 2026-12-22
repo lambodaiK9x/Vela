@@ -281,7 +281,8 @@ class NavigationService : Service() {
         val pct = if (total > 0.0) (s.nav.traveledM * 100.0 / total).toInt() else 0
         val card = driveCard(s)
         return listOf(
-            card.title.toString(), card.text, app.vela.data.WazeMod.data.value?.overspeed, formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
+            card.title.toString(), card.text, app.vela.data.WazeMod.data.value?.overspeed,
+            app.vela.data.WazeMod.data.value?.let { d -> d.limitKmh to d.alerts.firstOrNull()?.let { it.type to it.distanceM / 50 } }, formatDistance(s.nav.distanceToNextManeuver), formatDuration(s.remainingDuration),
             formatDistance(s.remainingDistance), s.fasterRoute != null, s.fasterSavingSeconds.toInt() / 60,
             s.paused, s.nav.stepIndex, pct, System.currentTimeMillis() / 60_000,
             s.nextStop?.let { formatDuration(it.seconds) + formatDistance(it.distanceM) + it.label }.orEmpty(),
@@ -361,6 +362,22 @@ class NavigationService : Service() {
                     is Boolean -> putBoolean(key, value)
                     else -> putString(key, value.toString())
                 }
+            }
+            // Waze Mod's figures for apps that read these extras (a band, a watch). Absent when
+            // Waze Mod is off or its data went stale.
+            val wd = app.vela.data.WazeMod.data.value
+            if (app.vela.data.WazeMod.on.value && wd != null) {
+                if (wd.limitKmh > 0) {
+                    putInt("app.vela.nav.speed_limit_kmh", wd.limitKmh)
+                    putBoolean("app.vela.nav.overspeed", wd.overspeed)
+                }
+                wd.alerts.firstOrNull()?.let { a ->
+                    putInt("app.vela.nav.alert_type", a.type)
+                    putString("app.vela.nav.alert_label", app.vela.ui.WazeAlertText.label(a.type))
+                    putInt("app.vela.nav.alert_distance_m", a.distanceM)
+                    putBoolean("app.vela.nav.alert_camera", app.vela.ui.WazeAlertText.isCamera(a.type))
+                }
+                putInt("app.vela.nav.alert_count", wd.alerts.size)
             }
         }
     }

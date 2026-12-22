@@ -37,6 +37,8 @@ object WazeAlertText {
     /** "Đèn giao thông" (HLP/1 type 75): shown on the map, never leads the notification. */
     const val TRAFFIC_LIGHT = 75
 
+    fun label(type: Int): String = LABELS.getOrNull(type - 1) ?: "Cảnh báo phía trước"
+
     fun isCamera(type: Int) = type == 2 || type == 3 || type in 40..46
 
     fun line(a: WazeMod.Alert): String {
