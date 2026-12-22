@@ -78,6 +78,7 @@ class NavigationService : Service() {
     private var cachedGlyph: Bitmap? = null
     private var cachedGlyphType: ManeuverType? = null
     private var cachedGlyphAccent: Int = 0
+    private var cachedGlyphGeom: app.vela.core.model.RoundaboutGeometry? = null
 
     /** What the notification shows now ([NavServiceMode]). */
     private var mode = NavServiceMode.OFF
@@ -401,12 +402,14 @@ class NavigationService : Service() {
         // second and re-rasterizing an identical bitmap each tick is waste.
         val maneuverType = NavNotifText.glyph(s)
         val accent = accent()
+        val geom = if (maneuverType != null) s.route?.maneuvers?.getOrNull(s.nav.stepIndex)?.roundabout else null
         val largeIcon = maneuverType?.let { t ->
-            cachedGlyph?.takeIf { cachedGlyphType == t && cachedGlyphAccent == accent } ?: NavGlyphs.bitmap(
+            cachedGlyph?.takeIf { cachedGlyphType == t && cachedGlyphAccent == accent && cachedGlyphGeom == geom } ?: NavGlyphs.bitmap(
                 t,
                 resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width).coerceAtLeast(96),
                 background = accent,
-            ).also { cachedGlyph = it; cachedGlyphType = t; cachedGlyphAccent = accent }
+                roundabout = geom,
+            ).also { cachedGlyph = it; cachedGlyphType = t; cachedGlyphAccent = accent; cachedGlyphGeom = geom }
         }
         val turnChannel = alert || android.os.SystemClock.elapsedRealtime() < alertUntilMs
         val b = NotificationCompat.Builder(this, if (turnChannel) TURN_CHANNEL_ID else CHANNEL_ID)

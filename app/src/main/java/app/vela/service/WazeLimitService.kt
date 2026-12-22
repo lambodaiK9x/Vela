@@ -29,7 +29,7 @@ import app.vela.ui.WazeAlertText
 /**
  * The limit Waze Mod shares, as a status bar icon, so it stays in view while another app is in
  * front. Its own foreground service because the phone screen lets go of Waze Mod when it stops.
- * Ends from its notification, with the switches, or after [IDLE_MS] with no data.
+ * Ends from its notification, with the switches, or after [IDLE_MS] with no data, or when Vela is swiped out of the recents.
  */
 class WazeLimitService : Service() {
     private data class State(val limit: Int, val over: Boolean, val alert: String?)
@@ -82,6 +82,12 @@ class WazeLimitService : Service() {
             startForeground(ID, build(state))
         }
         return START_NOT_STICKY
+    }
+
+    // Vela swiped out of the recents: the icon goes with it. Opening Vela again brings it back.
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        stopSelf()
+        super.onTaskRemoved(rootIntent)
     }
 
     override fun onDestroy() {
@@ -161,6 +167,6 @@ class WazeLimitService : Service() {
         private const val STOP = "app.vela.action.STOP_WAZE_LIMIT"
         private const val CHANNEL = "waze_limit"
         private const val ID = 4711
-        private const val IDLE_MS = 15 * 60_000L
+        private const val IDLE_MS = 2 * 60_000L
     }
 }

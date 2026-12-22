@@ -87,10 +87,10 @@ object ViNavStrings : NavStrings {
 
     override fun arrived(): String = "Bạn đã đến nơi"
 
-    override fun destinationSide(left: Boolean): String = if (left) "Điểm đến của bạn ở bên trái" else "Điểm đến của bạn ở bên phải"
+    override fun destinationSide(left: Boolean): String = if (left) "Điểm đến ở bên trái" else "Điểm đến ở bên phải"
     override fun destinationWillBe(left: Boolean?): String =
-        left?.let { if (it) "Điểm đến của bạn sẽ ở bên trái" else "Điểm đến của bạn sẽ ở bên phải" } ?: destinationAhead()
-    override fun destinationAhead(): String = "Điểm đến của bạn sẽ ở phía trước"
+        left?.let { if (it) "Điểm đến sẽ ở bên trái" else "Điểm đến sẽ ở bên phải" } ?: destinationAhead()
+    override fun destinationAhead(): String = "Điểm đến sẽ ở phía trước"
 
     override fun startNav(firstInstruction: String): String = "Bắt đầu dẫn đường. $firstInstruction"
 

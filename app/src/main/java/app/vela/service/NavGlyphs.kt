@@ -6,7 +6,18 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import androidx.compose.ui.graphics.PathFillType
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asAndroidPath
+import androidx.compose.ui.graphics.vector.VectorGroup
+import androidx.compose.ui.graphics.vector.VectorPath
+import androidx.compose.ui.graphics.vector.toPath
 import app.vela.core.model.ManeuverType
+import app.vela.core.model.RoundaboutGeometry
+import app.vela.ui.nav.isRoundabout
+import app.vela.ui.nav.maneuverIcon
+import app.vela.ui.nav.roundaboutGlyph
 import app.vela.ui.nav.ManeuverGlyph
 import app.vela.ui.nav.maneuverGlyph
 
@@ -21,7 +32,80 @@ object NavGlyphs {
 
     const val TEAL = 0xFF14857A.toInt() // ui.theme.VelaTeal; also the notification accent
 
-    fun bitmap(type: ManeuverType, sizePx: Int, background: Int = TEAL): Bitmap {
+    /**
+     * The same picture the turn card shows: the in-app [ImageVector] for [type] (the drawn
+     * roundabout, with its exit direction, when [roundabout] is known), rasterized white on
+     * [background]. Falls back to the hand-drawn set below if a vector cannot be read.
+     */
+    fun bitmap(type: ManeuverType, sizePx: Int, background: Int = TEAL, roundabout: RoundaboutGeometry? = null): Bitmap =
+        runCatching { vectorBitmap(type, sizePx, background, roundabout) }.getOrNull()
+            ?: drawnBitmap(type, sizePx, background)
+
+    private fun vectorBitmap(type: ManeuverType, sizePx: Int, background: Int, roundabout: RoundaboutGeometry?): Bitmap {
+        val vector = if (isRoundabout(type)) roundaboutGlyph(roundabout) else maneuverIcon(type)
+        val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp)
+        val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background }
+        val r = sizePx * 0.22f
+        c.drawRoundRect(RectF(0f, 0f, sizePx.toFloat(), sizePx.toFloat()), r, r, bg)
+        val inset = sizePx * 0.10f
+        c.translate(inset, inset)
+        val scale = (sizePx - 2 * inset) / vector.viewportWidth
+        c.scale(scale, scale)
+        drawGroup(c, vector.root)
+        return bmp
+    }
+
+    private fun drawGroup(c: Canvas, g: VectorGroup) {
+        c.save()
+        c.translate(g.translationX + g.pivotX, g.translationY + g.pivotY)
+        c.rotate(g.rotation)
+        c.scale(g.scaleX, g.scaleY)
+        c.translate(-g.pivotX, -g.pivotY)
+        for (node in g) {
+            when (node) {
+                is VectorGroup -> drawGroup(c, node)
+                is VectorPath -> drawPath(c, node)
+                else -> Unit
+            }
+        }
+        c.restore()
+    }
+
+    private fun drawPath(c: Canvas, n: VectorPath) {
+        val path = n.pathData.toPath().asAndroidPath()
+        path.fillType = if (n.pathFillType == PathFillType.EvenOdd) Path.FillType.EVEN_ODD else Path.FillType.WINDING
+        if (n.fill != null) {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                alpha = (n.fillAlpha * 255f).toInt().coerceIn(0, 255)
+                style = Paint.Style.FILL
+            }
+            c.drawPath(path, p)
+        }
+        if (n.stroke != null) {
+            val p = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                alpha = (n.strokeAlpha * 255f).toInt().coerceIn(0, 255)
+                style = Paint.Style.STROKE
+                strokeWidth = n.strokeLineWidth
+                strokeMiter = n.strokeLineMiter
+                strokeCap = when (n.strokeLineCap) {
+                    StrokeCap.Round -> Paint.Cap.ROUND
+                    StrokeCap.Square -> Paint.Cap.SQUARE
+                    else -> Paint.Cap.BUTT
+                }
+                strokeJoin = when (n.strokeLineJoin) {
+                    StrokeJoin.Round -> Paint.Join.ROUND
+                    StrokeJoin.Bevel -> Paint.Join.BEVEL
+                    else -> Paint.Join.MITER
+                }
+            }
+            c.drawPath(path, p)
+        }
+    }
+
+    private fun drawnBitmap(type: ManeuverType, sizePx: Int, background: Int): Bitmap {
         val bmp = Bitmap.createBitmap(sizePx, sizePx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val bg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = background }
