@@ -81,6 +81,12 @@ internal object NavNotifText {
                     text("road", m.road)
                     text("road_ref", m.ref)
                     m.roundaboutExit?.let { put("roundabout_exit", it) }
+                    // Where the exit leaves, in degrees off the road you came in on: 0 straight,
+                    // 90 right, -90 left, 180 back. Only when the router measured it.
+                    m.roundabout?.let {
+                        put("roundabout_angle_deg", it.exitAngleDeg.roundToInt())
+                        put("roundabout_clockwise", it.clockwise)
+                    }
                 }
             }
             is CardSteps.Lead.Off -> Unit

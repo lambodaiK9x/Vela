@@ -4,6 +4,7 @@ import app.vela.R
 import app.vela.core.model.LatLng
 import app.vela.core.model.Maneuver
 import app.vela.core.model.ManeuverType
+import app.vela.core.model.RoundaboutGeometry
 import app.vela.core.model.Route
 import app.vela.core.model.RouteLeg
 import app.vela.core.nav.BackToRoute
@@ -49,6 +50,14 @@ class NavNotifTextTest {
         assertEquals("W Covell Blvd", d["app.vela.nav.road"])
         assertEquals(91_000L, d["app.vela.nav.eta_ms"])
         assertEquals(800, d["app.vela.nav.remaining_m"])
+    }
+
+    @Test fun `the extras give a roundabout's exit number and angle`() {
+        val rb = left.copy(type = ManeuverType.ROUNDABOUT, roundabout = RoundaboutGeometry(-135.4, false), roundaboutExit = 5)
+        val d = NavNotifText.data(onRoute.copy(route = route.copy(legs = listOf(RouteLeg(800.0, 90.0, null, listOf(rb))))), 0L)
+        assertEquals(5, d["app.vela.nav.roundabout_exit"])
+        assertEquals(-135, d["app.vela.nav.roundabout_angle_deg"])
+        assertEquals(false, d["app.vela.nav.roundabout_clockwise"])
     }
 
     @Test fun `the extras give no distance, turn or road off the route`() {
