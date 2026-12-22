@@ -1744,4 +1744,6 @@
     <string name="settings_motorbike_primary_more">Ưu tiên đường lớn</string>
     <string name="navservice_notif_roundabout">Vòng xuyến</string>
     <string name="navservice_notif_exit">Lối ra số %1$d</string>
+    <string name="settings_demo_speed_route">Tốc độ mô phỏng: theo tuyến đường</string>
+    <string name="settings_demo_speed_value">Tốc độ mô phỏng: %1$d km/h</string>
 </resources>

@@ -1856,4 +1856,6 @@
     <string name="wazemod_bar_hide">Hide</string>
     <string name="navservice_notif_roundabout">Roundabout</string>
     <string name="navservice_notif_exit">Exit %1$d</string>
+    <string name="settings_demo_speed_route">Simulated speed: follow the route</string>
+    <string name="settings_demo_speed_value">Simulated speed: %1$d km/h</string>
 </resources>

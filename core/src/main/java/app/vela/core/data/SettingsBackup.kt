@@ -58,7 +58,7 @@ object SettingsBackup {
         // crash and health counters
         "map_init_crashes", "map_init_inflight", "popular_times_misses",
         // the location and driving simulators
-        "sim_location", "demo_drive",
+        "sim_location", "demo_drive", "demo_speed_kmh",
         // the Google session, which must not be the same on two phones
         "google_session_started", "browser_viewport", "google_limited_session",
         // the sun position cached from the last fix, worked out again from the next one

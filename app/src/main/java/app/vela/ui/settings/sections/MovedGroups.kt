@@ -328,6 +328,20 @@ internal fun DemoModesGroup(vm: app.vela.ui.map.MapViewModel) {
             },
             hint = stringResource(R.string.settings_demo_drive_hint),
         )
+        if (demoDrive) {
+            var speed by remember { mutableStateOf(prefs.getInt("demo_speed_kmh", 50)) }
+            listOf(0, 30, 40, 50, 60, 70).forEach { kmh ->
+                app.vela.ui.settings.SelectableRow(
+                    label = if (kmh == 0) stringResource(R.string.settings_demo_speed_route)
+                    else stringResource(R.string.settings_demo_speed_value, kmh),
+                    selected = speed == kmh,
+                    onClick = {
+                        speed = kmh
+                        prefs.edit().putInt("demo_speed_kmh", kmh).apply()
+                    },
+                )
+            }
+        }
 
         // Simulated location - pretend to be at the current map center (for demos / screenshots
         // without leaking where you actually are). Reactive holder so the switch reflects state.

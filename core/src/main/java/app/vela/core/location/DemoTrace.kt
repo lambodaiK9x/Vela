@@ -59,8 +59,11 @@ object DemoTrace {
      *
      * [startMps] above zero is a drive already under way that has been handed a new route (a stop
      * added mid-drive): it carries on from that speed with no wait.
+     *
+     * [cruiseMps] drives the straights at that speed instead of the route's own times. Bends,
+     * pulling away and braking still apply.
      */
-    fun fromRoute(route: app.vela.core.model.Route, startMps: Double = 0.0): List<ReplayFix> {
+    fun fromRoute(route: app.vela.core.model.Route, startMps: Double = 0.0, cruiseMps: Double? = null): List<ReplayFix> {
         val poly = route.polyline
         if (poly.size < 2) return emptyList()
         val cum = app.vela.core.nav.RouteProjection.cumulative(poly)
@@ -72,11 +75,11 @@ object DemoTrace {
 
         val n = Math.ceil(total / GRID_M).toInt()
         val ds = total / n
-        val limit = DoubleArray(n + 1) { pace(route.distanceMeters, route.durationSeconds) ?: DEFAULT_MPS }
+        val limit = DoubleArray(n + 1) { cruiseMps ?: pace(route.distanceMeters, route.durationSeconds) ?: DEFAULT_MPS }
         // Each step at its own pace, where both of its ends are found on the line.
         val ms = route.maneuvers
         val marks = app.vela.core.nav.NavEngine.stopMarks(route, ms.map { it.location })
-        for (k in 0 until ms.size - 1) {
+        for (k in 0 until if (cruiseMps == null) ms.size - 1 else 0) {
             val a = marks[k] ?: continue
             val b = marks[k + 1] ?: continue
             val v = pace(b - a, ms[k].durationSeconds) ?: continue

@@ -511,6 +511,10 @@ internal class NavController(
     private fun formatMinuteOfDay(min: Int): String =
         java.time.LocalTime.of(min / 60, min % 60).format(app.vela.ui.clockTimeFormatter())
 
+    /** The simulated drive's chosen speed in m/s; null (0 in Settings) follows the route's times. */
+    private fun demoCruiseMps(): Double? =
+        settingsPrefs.getInt("demo_speed_kmh", 50).takeIf { it > 0 }?.let { it / 3.6 }
+
     /** Drive [route] as a synthetic GPS trace ([DemoTrace] → the recorded-trip [LocationProvider.replay]
      *  path), so navigation runs with NO real fix - for demos, screenshots and testing nav anywhere.
      *  Reuses the replay machinery wholesale (hermetic nav, puck physics, camera, voice); the synthetic
@@ -518,7 +522,7 @@ internal class NavController(
      *  recorded trace needs. Ends like a replay: live GPS resumes, the route/dot reset. */
     private fun startDemoDrive(route: app.vela.core.model.Route) {
         val dest = host.destination ?: route.polyline.lastOrNull() ?: return
-        val fixes = app.vela.core.location.DemoTrace.fromRoute(route)
+        val fixes = app.vela.core.location.DemoTrace.fromRoute(route, cruiseMps = demoCruiseMps())
         if (fixes.size < 2) { host.flashStatus(appContext.getString(R.string.mapvm_no_track_to_replay)); return }
         beginDriveTrace(route)
         replayJob?.cancel()
@@ -576,7 +580,7 @@ internal class NavController(
                     }
                     val next = replanned ?: break
                     driven = next
-                    trace = app.vela.core.location.DemoTrace.fromRoute(next, startMps = (_state.value.mySpeed ?: 0f).toDouble().coerceAtLeast(1.0))
+                    trace = app.vela.core.location.DemoTrace.fromRoute(next, startMps = (_state.value.mySpeed ?: 0f).toDouble().coerceAtLeast(1.0), cruiseMps = demoCruiseMps())
                     if (trace.size < 2) break
                 }
             } finally {
