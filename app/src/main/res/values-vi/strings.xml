@@ -1746,4 +1746,26 @@
     <string name="navservice_notif_exit">Lối ra số %1$d</string>
     <string name="settings_demo_speed_route">Tốc độ mô phỏng: theo tuyến đường</string>
     <string name="settings_demo_speed_value">Tốc độ mô phỏng: %1$d km/h</string>
+    <string name="settings_motorbike_hills">Đường dốc</string>
+    <string name="settings_motorbike_hills_less">Tránh đường dốc</string>
+    <string name="settings_motorbike_hills_more">Đi dốc cũng được</string>
+    <string name="settings_motorbike_living">Đường nội bộ khu dân cư</string>
+    <string name="settings_motorbike_living_less">Tránh đường khu dân cư</string>
+    <string name="settings_motorbike_living_more">Ưu tiên đường khu dân cư</string>
+    <string name="settings_motorbike_normal">Bình thường</string>
+    <string name="place_at_this_place">Tại địa điểm này</string>
+    <string name="settings_voice_bluetooth">Phát giọng nói qua Bluetooth</string>
+    <string name="settings_voice_bluetooth_hint">Khi tắt, chỉ dẫn phát từ loa điện thoại dù đang kết nối xe hoặc tai nghe qua Bluetooth. Không ảnh hưởng đến cuộc gọi và Android Auto.</string>
+    <string name="settings_wazemod">Cảnh báo từ Waze Mod</string>
+    <string name="settings_wazemod_hint">Hiện giới hạn tốc độ, camera và nguy hiểm do ứng dụng Waze Mod (V14 trở lên) trên điện thoại này chia sẻ. Hãy để Waze Mod đang chạy.</string>
+    <string name="wazemod_connected">Đã kết nối với Waze Mod</string>
+    <string name="wazemod_needs_access">Chạm để cấp quyền trong Waze Mod</string>
+    <string name="wazemod_missing">Không tìm thấy Waze Mod V14 trở lên</string>
+    <string name="wazemod_connecting">Đang kết nối. Chạm để cấp quyền</string>
+    <string name="settings_wazemod_bar">Giới hạn tốc độ trên thanh trạng thái</string>
+    <string name="settings_wazemod_bar_hint">Hiện giới hạn từ Waze Mod thành biểu tượng trên thanh trạng thái, kể cả khi đang dùng ứng dụng khác. Biểu tượng chuyển sang dạng đặc khi bạn chạy quá giới hạn.</string>
+    <string name="wazemod_bar_channel">Giới hạn tốc độ Waze Mod</string>
+    <string name="wazemod_bar_limit">Giới hạn %1$d km/h</string>
+    <string name="wazemod_bar_waiting">Đang chờ giới hạn tốc độ</string>
+    <string name="wazemod_bar_hide">Ẩn</string>
 </resources>
