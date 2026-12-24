@@ -1734,6 +1734,10 @@
     <string name="settings_mode_motorbike">Xe máy</string>
     <string name="place_mode_motorbike">Xe máy</string>
     <string name="settings_motorbike_title">Tuyến đường xe máy</string>
+    <string name="settings_motorbike_google">Đường đi của Google (mặc định)</string>
+    <string name="settings_motorbike_open">Bộ định tuyến mở (Valhalla)</string>
+    <string name="settings_motorbike_google_hint">Đường đi và tình hình giao thông lấy từ chế độ xe máy của Google. Chỉ dẫn từng bước vẫn là của Vela, đọc từ bản đồ mở dọc theo đường đó. Bộ định tuyến mở chỉ được dùng khi Google không trả về đường nào.</string>
+    <string name="place_motorbike_no_google">Google không trả về đường xe máy nên đây là đường của bộ định tuyến mở (Valhalla).</string>
     <string name="settings_motorbike_hint">Chuyến đi bằng xe máy dùng hồ sơ xe tay ga của bộ định tuyến mở. Tốc độ tối đa cũng là mức tốc độ mà đường nào nhanh hơn sẽ bị coi là quá nhanh để đi, nên đặt số cao hơn sẽ cho phép tuyến đi trên các đường nhanh hơn. Nó thay đổi cả tuyến đường chứ không chỉ thời gian.</string>
     <string name="settings_motorbike_speed">Tốc độ tối đa</string>
     <string name="settings_motorbike_speed_default">%1$d km/h (mặc định)</string>

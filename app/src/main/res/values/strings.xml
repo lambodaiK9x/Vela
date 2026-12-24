@@ -85,6 +85,10 @@
     <string name="settings_mode_cycling">Cycling</string>
     <string name="settings_mode_motorbike">Motorbike</string>
     <string name="settings_motorbike_title">Motorbike route</string>
+    <string name="settings_motorbike_google">Google route (default)</string>
+    <string name="settings_motorbike_open">Open router (Valhalla)</string>
+    <string name="settings_motorbike_google_hint">The way to go and the live traffic come from Google\'s two-wheeler mode. The turn-by-turn steps are Vela\'s own, read from the open map along that way. The open router is used only when Google gives no route.</string>
+    <string name="place_motorbike_no_google">Google gave no motorbike route, so this one is from the open router.</string>
     <string name="settings_motorbike_hint">Motorbike trips use the open router\'s motor scooter profile. The top speed is also the speed above which a road counts as too fast to take, so a higher number lets a route use faster roads. It changes the route, not only the time.</string>
     <string name="settings_motorbike_speed">Top speed</string>
     <string name="settings_motorbike_speed_default">%1$d km/h (default)</string>

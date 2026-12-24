@@ -1613,7 +1613,9 @@ class NavSession @Inject constructor(
 
     private fun maybeRecheck(loc: LatLng, nav: NavState) {
         if (replayMode) return // hermetic replays never fetch live traffic/routes
-        if (mode == TravelMode.MOTORCYCLE) return // no traffic to gain, and the route server is a shared one
+        // A motorbike on the open router's route: no traffic to gain, and that server is a shared one.
+        // On Google's route the re-check brings live traffic, as it does for a car.
+        if (mode == TravelMode.MOTORCYCLE && !RoutingPrefs.motorbikeGoogle) return
         if (app.vela.core.data.TrackRide.isTrack(_state.value.route)) return // a track ride never looks for another route
         if (!liveRechecks) return // privacy opt-out: no periodic current-position requests
         val now = SystemClock.elapsedRealtime()

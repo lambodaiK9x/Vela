@@ -11,8 +11,13 @@ object RoutingPrefs {
      *  Off = the plain fastest bike route from OSRM. Default on, like Google's bike routing. */
     @Volatile var bikeSafe: Boolean = true
 
+    /** Motorbike trips follow Google's two-wheeler route (Settings, Navigation), with the steps read
+     *  off that line by the open map matcher. Off, or when Google does not answer: the open router's
+     *  own motor_scooter route, below. */
+    @Volatile var motorbikeGoogle: Boolean = true
+
     /**
-     * Motorbike trips use the open router's motor_scooter profile, tuned by two settings
+     * Without Google, motorbike trips use the open router's motor_scooter profile, tuned by two settings
      * (Settings, Navigation). The top speed, km/h from 20 to 120: besides setting the time, it is
      * the speed above which a road counts as too fast to take, so a higher number lets a route use
      * faster roads. And how willing the rider is to use primary roads, hills and living streets,

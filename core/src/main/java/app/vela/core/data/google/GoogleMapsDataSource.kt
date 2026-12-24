@@ -1024,15 +1024,16 @@ class GoogleMapsDataSource @Inject constructor(
         turnRound: app.vela.core.data.TurnRoundVerdict?,
         googleSaid: MutableList<Route>?,
     ): List<Route> {
-        // Motorbike: Valhalla's motor_scooter profile (top speed and primary-road setting from
-        // Settings). No fallback to car routers to avoid putting motorbikes on expressways.
-        if (mode == TravelMode.MOTORCYCLE) return io {
+        // Motorbike: Google's two-wheeler route with the open map's steps (Settings, on by default),
+        // else Valhalla's motor_scooter profile (top speed and primary-road setting from Settings).
+        // No fallback to car routers to avoid putting motorbikes on expressways.
+        if (mode == TravelMode.MOTORCYCLE) return (motorbikeOnGoogle(origin, destination, waypoints, urgent, departBearingDeg, googleSaid) ?: io {
             app.vela.core.data.ValhallaRouter.route(
                 http, listOf(origin) + waypoints + destination, alternates = waypoints.isEmpty(),
                 tries = if (urgent) 1 else app.vela.core.data.OpenServiceDials.valhallaTries(),
                 motorbike = true, headingDeg = departBearingDeg,
             )
-        }.map(app.vela.core.nav.Heading::bareDeparture)
+        }).map(app.vela.core.nav.Heading::bareDeparture)
         // A GPX track being ridden answers bicycle trips to its end, reroutes included (TrackRide).
         if (mode == TravelMode.BICYCLE) app.vela.core.data.TrackRide.routeFor(http, destination, waypoints)?.let { return it }
         // A departure that names no road says which way to set off ("Head west"), on foot above all.
@@ -1051,6 +1052,122 @@ class GoogleMapsDataSource @Inject constructor(
                 android.util.Log.i("VelaDirections", "ends: ${rs.joinToString { "${it.source} ${it.polyline.lastOrNull()?.distanceTo(destination)?.toInt()} m" }} from the pin")
             }
         }
+    }
+
+    /**
+     * Google's two-wheeler routes ([DirectionsPb.withTwoWheeler]), or null when the setting is off
+     * ([RoutingPrefs.motorbikeGoogle]) or Google gave none in time: the caller then asks the open
+     * router. The first route gets its steps here ([motorbikeSteps]); the others are provisional
+     * and get theirs when picked ([nameRoute]). Google's order is kept, except that a reroute puts a
+     * route that turns the rider round behind one that goes on. The avoid toggles are the car's
+     * (their chips show on Drive only) and are not sent.
+     */
+    private suspend fun motorbikeOnGoogle(
+        origin: LatLng, destination: LatLng, waypoints: List<LatLng>, urgent: Boolean, departBearingDeg: Double?,
+        googleSaid: MutableList<Route>?,
+    ): List<Route>? {
+        if (!RoutingPrefs.motorbikeGoogle) return null
+        return io {
+            // Unstructured, so the wait can walk away from a blocked read.
+            val asked = kotlinx.coroutines.CoroutineScope(Dispatchers.IO).async {
+                runCatching {
+                    googleDirectionsRetried(origin, destination, TravelMode.MOTORCYCLE, DirectionsDials.tries(urgent, calibration.current()), waypoints = waypoints)
+                }.getOrDefault(emptyList())
+            }
+            val said = kotlinx.coroutines.withTimeoutOrNull(if (urgent) MOTORBIKE_GOOGLE_WAIT_URGENT_MS else MOTORBIKE_GOOGLE_WAIT_MS) { asked.await() }
+            if (said == null) asked.cancel()
+            // A reply that skips a stop is the direct trip, not this one.
+            val google = said.orEmpty()
+                .filter { waypoints.isEmpty() || RouteGeometry.stopsOnLine(it.polyline, waypoints) }
+                .sortedBy { r ->
+                    departBearingDeg != null && (RouteGeometry.startsAgainst(r.polyline, departBearingDeg) || RouteGeometry.startsBehind(r.polyline, departBearingDeg))
+                }
+            if (google.isEmpty()) {
+                diag.record("directions", "MOTORBIKE: no Google two-wheeler route" + (if (said == null) " in time" else "") + ", asking the open router", "")
+                return@io null
+            }
+            googleSaid?.addAll(google)
+            listOf(motorbikeSteps(google.first(), urgent)) +
+                google.drop(1).map { it.copy(provisional = true, source = RouteSource.GOOGLE_PROVISIONAL) }
+        }
+    }
+
+    /**
+     * Google's two-wheeler route [g] with the open map's steps ([app.vela.core.data.naming.MotorbikeLine]):
+     * the line stays Google's, and the whole of it is matched to the road network with the
+     * motor_scooter costing, so the turns, roundabout exits and street names are those of the roads
+     * it runs on. A line the matcher refuses whole is matched in pieces, so one lane the open map
+     * lacks costs that piece only (not on a reroute, whose re-check does it). A piece with no match
+     * is named from the map tiles. Google's own short steps when nothing could be placed.
+     */
+    private suspend fun motorbikeSteps(g: Route, urgent: Boolean): Route {
+        val line = g.polyline
+        val total = app.vela.core.data.naming.HybridRoute.lengthOf(line)
+        val timeoutMs = if (urgent) MOTORBIKE_MATCH_URGENT_MS else MOTORBIKE_MATCH_MS
+        fun matched(st: app.vela.core.data.naming.HybridRoute.Stretch): ValhallaRouter.Match? {
+            if (ValhallaRouter.matchOff || st.toM - st.fromM > MATCH_MAX_M) return null
+            val piece = app.vela.core.data.naming.HybridRoute.slice(line, st.fromM, st.toM)
+            val (startSlack, endSlack) = app.vela.core.data.naming.HybridRoute.tripEndSlack(st, total, MATCH_TRIP_END_SLACK_M)
+            fun ask(ignoreOneways: Boolean) = ValhallaRouter.matchWithEdges(
+                http, piece, costing = "motor_scooter", timeoutMs = timeoutMs, startSlackM = startSlack, endSlackM = endSlack,
+                departSaid = st.fromM <= 0.0, ignoreOneways = ignoreOneways, trustNames = true, settleOnFailure = true,
+            )
+            val first = ask(ignoreOneways = false)
+            if (first != null && (first.off.isEmpty() || urgent)) return first
+            // The open map can have a street one-way that Google sends a two-wheeler up: matched as
+            // ridden, it is not looped around. Kept only where it follows the line better.
+            val second = ask(ignoreOneways = true) ?: return first
+            fun offM(m: ValhallaRouter.Match) = m.off.sumOf { it.second - it.first }
+            return if (first == null || offM(second) < offM(first)) second else first
+        }
+        val whole = app.vela.core.data.naming.HybridRoute.Stretch(0.0, total)
+        val wholeMatch = matched(whole)
+        val pieces = when {
+            wholeMatch != null -> listOf(whole to wholeMatch)
+            urgent || total < MOTORBIKE_CUT_MIN_M -> listOf(whole to null)
+            else -> {
+                val parts = maxOf(kotlin.math.ceil(total / MATCH_MAX_M).toInt(), (total / MOTORBIKE_PIECE_M).toInt().coerceIn(2, MOTORBIKE_PIECES_MAX))
+                // Two at a time: the matcher is a shared public server.
+                val turns = kotlinx.coroutines.sync.Semaphore(2)
+                coroutineScope {
+                    app.vela.core.data.naming.MotorbikeLine.cut(line, parts)
+                        .map { st -> async { turns.withPermit { st to matched(st) } } }.awaitAll()
+                }
+            }
+        }
+        val named = coroutineScope {
+            pieces.map { (st, m) -> async { st to (m?.route?.maneuvers ?: motorbikeTileSteps(g, st, urgent)) } }.awaitAll()
+        }
+        val built = if (named.any { it.second == null }) null else runCatching {
+            app.vela.core.data.naming.MotorbikeLine.build(
+                g, named.map { it.first to it.second!! },
+                untrusted = pieces.flatMap { (st, m) -> m?.off.orEmpty().map { app.vela.core.data.naming.HybridRoute.Stretch(st.fromM + it.first, st.fromM + it.second) } },
+                shapes = pieces.mapNotNull { (st, m) -> m?.takeIf { it.off.isEmpty() }?.let { st to it.route.polyline } }.toMap(),
+            )
+        }.getOrNull()
+        val matchedN = pieces.count { it.second != null }
+        diag.record("directions", "MOTORBIKE: google two-wheeler ${total.toInt()} m, pieces ${pieces.size}, matched $matchedN, steps ${built?.maneuvers?.size ?: 0}", "")
+        if (built == null) return g.copy(provisional = false, abbreviatedSteps = true, source = RouteSource.GOOGLE_ABBREVIATED)
+        return onLine(built.copy(
+            // A piece named from the tiles is asked for again during the ride (RouteHeal).
+            namesShort = matchedN < pieces.size,
+            made = "motorbike;pieces=${pieces.size};matched=$matchedN" + (if (urgent) ";urgent" else ""),
+        ))
+    }
+
+    /** The turns of the piece [st] of [g], from the line's own corners named by the map tiles where
+     *  the map is sure of the street. */
+    private suspend fun motorbikeTileSteps(g: Route, st: app.vela.core.data.naming.HybridRoute.Stretch, urgent: Boolean): List<app.vela.core.model.Maneuver>? {
+        val piece = app.vela.core.data.naming.HybridRoute.slice(g.polyline, st.fromM, st.toM)
+        val len = st.toM - st.fromM
+        val lines = kotlinx.coroutines.withTimeoutOrNull(if (urgent) LINE_NAME_WAIT_URGENT_MS else LINE_NAME_WAIT_MS) {
+            runCatching { app.vela.core.data.naming.RoadNameTiles.linesAlong(piece) }.getOrNull()
+        }.orEmpty()
+        val sub = g.copy(
+            polyline = piece, distanceMeters = len, legs = emptyList(), trafficSpans = emptyList(),
+            durationSeconds = if (g.distanceMeters > 0) g.durationSeconds * len / g.distanceMeters else 0.0,
+        )
+        return runCatching { app.vela.core.data.naming.LineNamer.name(sub, lines, TravelMode.DRIVE, strict = true)?.maneuvers }.getOrNull()
     }
 
     override suspend fun openRoutes(
@@ -2670,15 +2787,16 @@ class GoogleMapsDataSource @Inject constructor(
     override suspend fun driveEta(
         origin: LatLng, destination: LatLng, waypoints: List<LatLng>,
         avoidTolls: Boolean, avoidHighways: Boolean, avoidFerries: Boolean,
+        mode: TravelMode,
     ): Double? {
         val google = io {
             runCatching {
-                googleDirectionsRetried(origin, destination, TravelMode.DRIVE, DirectionsDials.tries(false, calibration.current()), avoidTolls, avoidHighways, avoidFerries, waypoints)
+                googleDirectionsRetried(origin, destination, mode, DirectionsDials.tries(false, calibration.current()), avoidTolls, avoidHighways, avoidFerries, waypoints)
             }.getOrDefault(emptyList())
         }.filter { waypoints.isEmpty() || (it.polyline.size >= 5 && RouteGeometry.stopsOnLine(it.polyline, waypoints)) }
         google.minOfOrNull { it.durationInTrafficSeconds ?: it.durationSeconds }?.let { return it }
         return directions(
-            origin, destination, TravelMode.DRIVE, waypoints, avoidTolls, avoidHighways, avoidFerries,
+            origin, destination, mode, waypoints, avoidTolls, avoidHighways, avoidFerries,
             urgent = false, departBearingDeg = null, budgetMs = null, behind = emptyList(), turnRound = null,
         ).minOfOrNull { it.durationInTrafficSeconds ?: it.durationSeconds }
     }
@@ -2688,7 +2806,8 @@ class GoogleMapsDataSource @Inject constructor(
      *  its turns named from the map tiles (LineNamer), else the open router snapped through it,
      *  else Google's abbreviated steps so nav still works. */
     override suspend fun nameRoute(route: Route, origin: LatLng, destination: LatLng, mode: TravelMode, avoidTolls: Boolean, avoidHighways: Boolean, avoidFerries: Boolean, departBearingDeg: Double?, urgent: Boolean): Route {
-        if (mode == TravelMode.MOTORCYCLE) return route // never renamed or rebuilt from car data
+        // One of Google's other two-wheeler routes: its steps are read off its own line, never from car data.
+        if (mode == TravelMode.MOTORCYCLE) return if (route.provisional) io { motorbikeSteps(route, urgent) } else route
         val named = nameRoutePlain(route, origin, destination, mode, avoidTolls, avoidHighways, avoidFerries, departBearingDeg, urgent)
         return if (mode == TravelMode.DRIVE) io { withLotTurn(onLine(named), urgent) } else named
     }
@@ -2836,12 +2955,15 @@ class GoogleMapsDataSource @Inject constructor(
         // crossings and double-backs (measured +20-110% on Davis, Sacramento and Dhaka walks). Only
         // the walking branch of directions() asks, to see whether Google's walk is much shorter.
         if (mode == TravelMode.WALK && !walkCompare) return emptyList()
-        if (mode == TravelMode.MOTORCYCLE) return emptyList() // never ask Google for a car route
-        session.ensure()
         val cal = calibration.current()
+        // A motorbike asks for Google's two-wheeler mode, or nothing: a car's route may use an expressway.
+        val twoWheeler = mode == TravelMode.MOTORCYCLE
+        if (twoWheeler && !(app.vela.core.data.RoutingPrefs.motorbikeGoogle && DirectionsPb.twoWheelerSupported(cal.directionsPb, cal.directionsTwoWheeler))) return emptyList()
+        session.ensure()
         val pb = DirectionsPb.build(
             origin, destination, mode, cal.directionsPb, avoidTolls, avoidHighways, avoidFerries, waypoints,
             place = app.vela.core.data.DestinationPlaces.at(destination), placeGroup = cal.directionsPlaceGroup,
+            twoWheeler = cal.directionsTwoWheeler,
         )
         val url = "${cal.directionsEndpoint}&pb=${pb.enc()}"
         val routes = try {
@@ -2853,6 +2975,8 @@ class GoogleMapsDataSource @Inject constructor(
         // Counts only: whether this reply carries the step parts the tiles' naming reads.
         runCatching { android.util.Log.i("VelaDirections", "google steps: ${routes.joinToString { "${it.stepNames.size} named, ${it.exitSigns.size} exits" }}") }
         return if (routes.all { it.polyline.size > 2 }) routes
+        // A line drawn by a car router would be no two-wheeler route.
+        else if (twoWheeler) routes.filter { it.polyline.size > 2 }
         else {
             val geoms = RouteGeometry.fetchAll(http, origin, destination, mode)
             routes.mapIndexed { i, r ->
@@ -3209,6 +3333,17 @@ class GoogleMapsDataSource @Inject constructor(
         /** How much of Google's line at the very start or end of the trip may sit off the matched
          *  path (the loop out of a parking lot, the last turn into a driveway). */
         const val MATCH_TRIP_END_SLACK_M = 150.0
+        /** Motorbike trips: how long Google's two-wheeler routes are waited for before the open
+         *  router is asked, and how long the matcher gets per try. */
+        const val MOTORBIKE_GOOGLE_WAIT_MS = 12_000L
+        const val MOTORBIKE_GOOGLE_WAIT_URGENT_MS = 5_000L
+        const val MOTORBIKE_MATCH_MS = 5_000L
+        const val MOTORBIKE_MATCH_URGENT_MS = 2_000L
+        /** A line the matcher refuses whole is cut into pieces of about this length, when it is at
+         *  least [MOTORBIKE_CUT_MIN_M] long. */
+        const val MOTORBIKE_PIECE_M = 1_500.0
+        const val MOTORBIKE_CUT_MIN_M = 800.0
+        const val MOTORBIKE_PIECES_MAX = 6
         const val OPEN_NAMES_WAIT_MS = 1_500L
         /** A farm track driven through for less than this is matching noise, not a route choice. */
         const val THROUGH_TRACK_MIN_M = 30.0

@@ -479,6 +479,7 @@ fun GoogleStyleDirectionsPanel(
                             Box(Modifier.padding(horizontal = 16.dp)) {
                                 DepartTimeChooser(route, dim, isTransit = false, onTimeSelected = onTimeSelected)
                             }
+                            MotorbikeNoGoogleNote(currentMode, routes, ink, Modifier.padding(start = 20.dp, end = 16.dp, top = 8.dp))
                             if (currentMode == TravelMode.DRIVE) {
                                 val camerasOn = app.vela.ui.FlockRouteAlert.on.value
                                 val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -765,5 +766,18 @@ internal fun AvoidChipsRow(
         AvoidChip(R.string.place_avoid_short_highways, highways, onHighways)
         AvoidChip(R.string.place_avoid_short_ferries, ferries, onFerries)
         AvoidChip(R.string.place_avoid_short_cameras, cameras, onCameras)
+    }
+}
+
+/** On the Motorbike tab: Google's route was asked for (Settings, Navigation) and it gave none, so the
+ *  routes shown are the open router's. */
+@Composable
+internal fun MotorbikeNoGoogleNote(mode: TravelMode, routes: List<app.vela.core.model.Route>, ink: androidx.compose.ui.graphics.Color, modifier: Modifier) {
+    if (mode != TravelMode.MOTORCYCLE || !app.vela.ui.MotorbikeRoute.google.value) return
+    if (routes.isEmpty() || !routes.all { it.source == app.vela.core.model.RouteSource.VALHALLA }) return
+    Row(modifier, verticalAlignment = Alignment.Top) {
+        Icon(SymOutlined.Info, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.place_motorbike_no_google), style = MaterialTheme.typography.bodyMedium, color = ink)
     }
 }

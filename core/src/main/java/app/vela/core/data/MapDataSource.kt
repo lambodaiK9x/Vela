@@ -194,7 +194,9 @@ interface MapDataSource {
     suspend fun driveEta(
         origin: LatLng, destination: LatLng, waypoints: List<LatLng> = emptyList(),
         avoidTolls: Boolean = false, avoidHighways: Boolean = false, avoidFerries: Boolean = false,
-    ): Double? = directions(origin, destination, TravelMode.DRIVE, waypoints, avoidTolls, avoidHighways, avoidFerries)
+        /** [TravelMode.DRIVE], or [TravelMode.MOTORCYCLE] for Google's two-wheeler time. */
+        mode: TravelMode = TravelMode.DRIVE,
+    ): Double? = directions(origin, destination, mode, waypoints, avoidTolls, avoidHighways, avoidFerries)
         .minOfOrNull { it.durationInTrafficSeconds ?: it.durationSeconds }
 
     /** Name a PROVISIONAL alternate ([Route.provisional]): the user picked it to drive, or it leads

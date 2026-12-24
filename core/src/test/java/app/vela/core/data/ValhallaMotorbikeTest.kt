@@ -3,7 +3,6 @@ package app.vela.core.data
 import app.vela.core.model.LatLng
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.content
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
@@ -67,7 +66,7 @@ class ValhallaMotorbikeTest {
     fun `a value the profile would refuse is brought inside what it accepts`() {
         assertEquals(20 to 1.0, ValhallaRouter.scooterOptions(5, 2.0))
         assertEquals(120 to 0.0, ValhallaRouter.scooterOptions(500, -1.0))
-        assertEquals(60 to 0.5, ValhallaRouter.scooterOptions(60, Double.NaN))
+        assertEquals(60 to RoutingPrefs.MOTORBIKE_PRIMARY_DEFAULT, ValhallaRouter.scooterOptions(60, Double.NaN))
         assertEquals(45 to 0.5, ValhallaRouter.scooterOptions(45, 0.5))
     }
 

@@ -1921,6 +1921,7 @@ fun DirectionsPanel(
                 Spacer(Modifier.height(8.dp))
                 BikeShareTripsChip()
             }
+            MotorbikeNoGoogleNote(currentMode, routes, ink, Modifier.fillMaxWidth().padding(top = 8.dp))
             // Route preferences, drive only (tolls/motorways/ferries mean nothing on foot or transit).
             // Honored on-device where the region graph carries the avoid profiles; online the
             // route falls back to normal rather than failing (the public OSRM can't exclude).

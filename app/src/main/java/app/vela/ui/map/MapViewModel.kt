@@ -8719,6 +8719,7 @@ class MapViewModel @Inject constructor(
                         TravelMode.TRANSIT -> transitTrips(origin, dest, timeMode, timeEpochSec).firstOrNull()?.durationText?.let(::transitChipText)
                         // One number: not the whole route build (the matcher, the tiles, the turn-ban probes).
                         TravelMode.DRIVE -> dataSource.driveEta(origin, dest, stops, avoidTolls, avoidHighways, avoidFerries)?.let { formatDuration(it) }
+                        TravelMode.MOTORCYCLE -> dataSource.driveEta(origin, dest, stops, false, false, false, m)?.let { formatDuration(it) }
                         else -> shownDuration(dataSource.directions(origin, dest, m, stops, avoidTolls, avoidHighways, avoidFerries))?.let { formatDuration(it) }
                     }
                 }.getOrNull() ?: continue

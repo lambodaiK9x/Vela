@@ -391,6 +391,9 @@ object ValhallaRouter {
         // fallback) waits for the edges request to end first, so its next request does not
         // overlap this one's. The driving path falls back to the map tiles and does not wait.
         settleOnFailure: Boolean = false,
+        // The matcher's own street names stand when the edges to check them against did not come
+        // back (a motorbike trip, whose names were never checked before). Else turns go out bare.
+        trustNames: Boolean = false,
     ): Match? {
         if (shape.size < 2) return null
         val body = buildJsonObject {
@@ -417,7 +420,7 @@ object ValhallaRouter {
         }
         val edges = runCatching { edgesAsync.get(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS) }.getOrNull()
         val check = NameCheck(edges)
-        val matched = runCatching { parse(text, check, departSaid, car = costing == "auto").firstOrNull() }.getOrNull() ?: run { onMatchFail?.invoke("unreadable reply"); return null }
+        val matched = runCatching { parse(text, check.takeIf { edges != null || !trustNames }, departSaid, car = costing == "auto").firstOrNull() }.getOrNull() ?: run { onMatchFail?.invoke("unreadable reply"); return null }
         // A match that leaves the line for a short way in the middle (the other side of a big
         // junction, a slip road) is still the match for the rest: throwing it away left 8 km of a
         // captured trip with bare turns over 90 m of disagreement. It is kept, and the caller is

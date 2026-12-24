@@ -18,7 +18,7 @@ import app.vela.ui.settings.SelectableRow
 import app.vela.ui.settings.settingsAnchor
 
 /**
- * "Motorbike route": the top speed and the primary-road setting of the motor_scooter profile a
+ * "Motorbike route": Google's route or the open router's, and for the latter the top speed and the primary-road setting of the motor_scooter profile a
  * motorbike trip is planned with ([MotorbikeRoute]). The choices apply to the next route.
  */
 @Composable
@@ -27,6 +27,29 @@ internal fun MotorbikeRow() {
     val title = stringResource(R.string.settings_motorbike_title)
     Column(Modifier.fillMaxWidth().settingsAnchor(title).padding(top = 12.dp)) {
         Text(title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.padding(horizontal = 16.dp))
+        SelectableRow(
+            label = stringResource(R.string.settings_motorbike_google),
+            selected = MotorbikeRoute.google.value,
+            onClick = { MotorbikeRoute.setGoogle(context, true) },
+        )
+        SelectableRow(
+            label = stringResource(R.string.settings_motorbike_open),
+            selected = !MotorbikeRoute.google.value,
+            onClick = { MotorbikeRoute.setGoogle(context, false) },
+        )
+        // The open router's settings do nothing for a Google route.
+        if (MotorbikeRoute.google.value) {
+            Hint(stringResource(R.string.settings_motorbike_google_hint))
+        } else {
+            OpenRouterChoices(context)
+        }
+    }
+}
+
+/** The motor_scooter profile's settings: top speed, main roads, hills and living streets. */
+@Composable
+private fun OpenRouterChoices(context: android.content.Context) {
+    Column {
         Hint(stringResource(R.string.settings_motorbike_hint))
         Text(
             stringResource(R.string.settings_motorbike_speed),
