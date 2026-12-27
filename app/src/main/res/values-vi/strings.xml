@@ -152,9 +152,11 @@
     <string name="settings_flock_detour_hint">Đồng thời tìm cách vòng qua từng camera bằng một con phố lân cận. Đường vòng đi qua ít camera hơn trong cùng mức thời gian tăng thêm sẽ được xếp lên đầu, hoặc thứ hai nếu có lộ trình đã lưu. Dùng thêm vài yêu cầu lộ trình mỗi chuyến. Mặc định tắt.</string>
     <string name="settings_flock_route_alert_hint">Hiện mỗi lộ trình đi qua bao nhiêu camera đọc biển số, và xếp lộ trình ít camera nhất lên đầu nếu nó chỉ tốn thêm không quá 10 phút (ít hơn với chuyến ngắn). Lộ trình bạn đã lưu luôn đứng đầu. Mặc định tắt.</string>
     <plurals name="dir_cameras_avoided">
+        <item quantity="one">Đi qua ít hơn %1$d camera so với lộ trình nhanh nhất</item>
         <item quantity="other">Đi qua ít hơn %1$d camera so với lộ trình nhanh nhất</item>
     </plurals>
     <plurals name="dir_cameras_on_route">
+        <item quantity="one">%1$d camera trên lộ trình này</item>
         <item quantity="other">%1$d camera trên lộ trình này</item>
     </plurals>
     <string name="settings_read_all_reviews">Nút “Đọc tất cả đánh giá”</string>
@@ -214,13 +216,16 @@
     <string name="settings_area_confirm_region">Tải thêm %1$s để có chỉ đường, địa điểm và bản đồ ngoại tuyến ngoài khu vực này: khoảng %2$s. Những thứ này chỉ có dạng cả vùng.</string>
     <string name="settings_area_confirm_region_outlines">Tải thêm %1$s để có chỉ đường, địa điểm và bản đồ ngoại tuyến ngoài khu vực này: khoảng %2$s, cộng khoảng %3$s đường viền tòa nhà. Những thứ này chỉ có dạng cả vùng.</string>
     <plurals name="area_pick_cells">
+        <item quantity="one">Tải chỉ đường và địa điểm ngoại tuyến chỉ cho khu vực này: khoảng %1$s (%2$d phần của vùng)</item>
         <item quantity="other">Tải chỉ đường và địa điểm ngoại tuyến chỉ cho khu vực này: khoảng %1$s (%2$d phần của vùng)</item>
     </plurals>
     <plurals name="settings_downloaded_cells">
+        <item quantity="one">Một phần của vùng: %1$d mảnh, %2$s</item>
         <item quantity="other">Một phần của vùng: %1$d mảnh, %2$s</item>
     </plurals>
     <string name="settings_offline_delete_cells">Xóa các mảnh này</string>
     <plurals name="settings_cells_update_available">
+        <item quantity="one">%1$d mảnh có phiên bản mới hơn</item>
         <item quantity="other">%1$d mảnh có phiên bản mới hơn</item>
     </plurals>
     <string name="settings_area_confirm_region_have">Đã tải chỉ đường và địa điểm ngoại tuyến cho %1$s.</string>
@@ -283,7 +288,7 @@
     <string name="settings_car_lanes_hint">Tắt: thẻ chỗ rẽ trên xe không hiện mũi tên làn đường, nên không phình to khi sắp đến chỗ rẽ. Điện thoại vẫn hiện chúng.</string>
     <string name="settings_car_route_bar">Thanh đường phía trước trên màn hình xe</string>
     <string name="settings_car_route_bar_hint">Hiện thanh đường phía trước trên Android Auto, dù trên điện thoại có bật hay không. Trên màn hình xe nhỏ, thanh này hẹp.</string>
-    <string name="mapvm_area_pack_big">Tìm kiếm ngoại tuyến ở đây dùng gói địa điểm của cả %1$s. Hãy tải trong Cài đặt > Bản đồ ngoại tuyến.</string>
+    <string name="mapvm_area_pack_big">Tìm kiếm ngoại tuyến ở đây dùng gói địa điểm của cả %1$s. Hãy tải trong Cài đặt &gt; Bản đồ ngoại tuyến.</string>
     <string name="settings_places_shared_pack">Địa điểm bao phủ cả %1$s (%2$s)</string>
     <string name="settings_routing_places_downloading">Đang lưu địa điểm · %1$d%%</string>
     <string name="settings_get_places">Tải địa điểm</string>
@@ -306,7 +311,7 @@
     <string name="settings_delete_offline_all_body">Khoảng %1$s bản đồ, định tuyến và địa điểm đã tải sẽ bị xóa. Địa điểm đã lưu, chuyến đi và giọng đọc được giữ lại.</string>
     <string name="mapvm_offline_all_deleted">Đã xóa dữ liệu ngoại tuyến</string>
     <string name="settings_routing_remove">Xóa định tuyến ngoại tuyến</string>
-    <string name="settings_download">Tải xuống</string>
+    <string name="settings_download">Cài đặt tải xuống</string>
     <string name="settings_region_whole_or_pieces">Một tệp, hoặc %1$d mảnh bên dưới</string>
     <string name="settings_downloaded_title">Đã tải</string>
     <string name="settings_downloaded_none">Chưa tải gì. Hãy lưu khu vực bạn đang xem ở trên, hoặc chọn một bang hay quốc gia bên dưới.</string>
@@ -400,7 +405,7 @@
     <string name="google_usage_kind_images">Hình ảnh</string>
     <string name="google_usage_kind_directions">Chỉ đường và giao thông</string>
     <string name="google_usage_kind_suggestions">Gợi ý tìm kiếm</string>
-    <string name="google_usage_kind_streetview">Street View</string>
+    <string name="google_usage_kind_streetview">Chế độ xem phố</string>
     <string name="google_usage_kind_pins">Địa chỉ của ghim đã thả</string>
     <string name="google_usage_kind_session">Bắt đầu phiên</string>
     <string name="google_usage_kind_lists">Danh sách được chia sẻ</string>
@@ -472,6 +477,7 @@
     <string name="settings_location_test">Ghi một bài kiểm tra vị trí</string>
     <string name="settings_location_test_hint">Ghi mọi lần định vị, từng bước chân và vị trí chấm trên bản đồ trong khoảng thời gian bạn chọn, rồi dừng. Mỗi bài kiểm tra là một chuyến mới trong danh sách bên dưới, sẵn sàng để chia sẻ.</string>
     <plurals name="settings_location_test_minutes">
+        <item quantity="one">%d phút</item>
         <item quantity="other">%d phút</item>
     </plurals>
     <string name="settings_location_test_left">Đang ghi, còn %1$s</string>
@@ -500,7 +506,7 @@
     <string name="settings_support_button">Ủng hộ Vela</string>
     <string name="donate_no_browser">Chưa cài trình duyệt để mở trang quyên góp</string>
     <string name="settings_version">Phiên bản</string>
-    <string name="settings_version_line">Vela %1$s  (bản dựng %2$d)</string>
+    <string name="settings_version_line">Vela %1$s (bản dựng %2$d)</string>
     <string name="settings_installer_play">Được cài bởi %1$s. Bản cài này được thiết lập cho Android Auto; cập nhật trong ứng dụng sẽ làm mất điều đó, nên hãy cập nhật qua cùng trình cài đặt.</string>
     <string name="settings_installer_started_by">Việc cài đặt được khởi động bởi %1$s, là điều mà các phiên bản Android Auto mới hơn kiểm tra.</string>
     <string name="settings_installer_none">Cài thủ công (không ghi nhận trình cài đặt). Android Auto sẽ không liệt kê bản cài này.</string>
@@ -580,9 +586,9 @@
     <string name="place_leave_now">Đi ngay</string>
     <string name="place_depart_at">Khởi hành lúc</string>
     <string name="place_arrive_by">Đến trước</string>
-    <string name="place_depart_arrive">Khởi hành %1$s  ·  đến %2$s</string>
-    <string name="place_arriveby_leave">Đến trước %1$s  ·  đi lúc %2$s</string>
-    <string name="place_in_typical_traffic">trong giao thông thông thường</string>
+    <string name="place_depart_arrive">Khởi hành %1$s · đến %2$s</string>
+    <string name="place_arriveby_leave">Đến trước %1$s · đi lúc %2$s</string>
+    <string name="place_in_typical_traffic">trong giao thông bình thường</string>
     <string name="place_based_current_traffic">theo giao thông hiện tại</string>
     <string name="place_arrive_approx">Đến lúc %1$s</string>
     <string name="place_usually_range">Thường %1$s – %2$s</string>
@@ -591,7 +597,7 @@
     <string name="place_via">qua %1$s</string>
     <string name="place_live_traffic">giao thông trực tiếp</string>
     <string name="place_route_offline">lộ trình ngoại tuyến, không có giao thông trực tiếp</string>
-    <string name="place_traffic_light">giao thông thông thoáng</string>
+    <string name="place_traffic_light">đèn giao thông</string>
     <string name="place_traffic_moderate">giao thông vừa phải</string>
     <string name="place_traffic_heavy">giao thông đông đúc</string>
     <string name="place_finding_transit">Đang tìm lộ trình công cộng…</string>
@@ -610,6 +616,8 @@
     <string name="place_sort_highest">Điểm cao nhất</string>
     <string name="place_sort_lowest">Điểm thấp nhất</string>
     <plurals name="place_review_count">
+        <!-- format -->
+        <item quantity="one">%1$d đánh giá</item>
         <item quantity="other">%1$d đánh giá</item>
     </plurals>
     <string name="place_more_photos">Thêm ảnh</string>
@@ -625,7 +633,7 @@
     <string name="place_clear_review_search">Xóa tìm kiếm đánh giá</string>
     <string name="place_no_reviews_mention">Không có đánh giá nào nhắc đến “%1$s” (đã tìm trong %2$d đánh giá đã tải).</string>
     <string name="place_back">Quay lại</string>
-    <string name="place_street_view">Street View</string>
+    <string name="place_street_view">Chế độ xem phố</string>
     <string name="street_view_none">Không có hình ảnh Street View ở đây</string>
     <string name="street_view_offline">Street View cần kết nối ở đây: chưa từng xem điểm này trước đó</string>
     <string name="street_view_move">Di chuyển đến đây</string>
@@ -675,7 +683,7 @@
     <string name="mapscreen_dpad_engage">OK: di chuyển bản đồ</string>
     <string name="mapscreen_stop_replay">Dừng phát lại</string>
     <string name="mapscreen_location_tip_title">Chưa có vị trí?</string>
-    <string name="mapscreen_location_tip_body">Chỉ riêng GPS thường không định vị được trong nhà. Trên GrapheneOS, hãy bật Vị trí mạng trong Cài đặt > Vị trí > Dịch vụ vị trí.</string>
+    <string name="mapscreen_location_tip_body">Chỉ riêng GPS thường không định vị được trong nhà. Trên GrapheneOS, hãy bật Vị trí mạng trong Cài đặt &gt; Vị trí &gt; Dịch vụ vị trí.</string>
     <string name="mapscreen_location_tip_settings">Cài đặt vị trí</string>
     <string name="mapscreen_psds_tip_title">GPS khóa chậm?</string>
     <string name="mapscreen_psds_tip_body">Bật PSDS trong Cài đặt → Vị trí để định vị nhanh hơn nhiều (trên GrapheneOS, nó đi qua proxy của họ).</string>
@@ -684,9 +692,13 @@
     <string name="mapscreen_heads_up">Lưu ý</string>
     <string name="mapscreen_dismiss">Bỏ qua</string>
     <plurals name="countdown_action">
+        <!-- format -->
+        <item quantity="one">%1$s, tự động sau %2$d giây</item>
         <item quantity="other">%1$s, tự động sau %2$d giây</item>
     </plurals>
     <plurals name="mapscreen_results_count">
+        <!-- format -->
+        <item quantity="one">%1$d kết quả</item>
         <item quantity="other">%1$d kết quả</item>
     </plurals>
     <string name="mapscreen_shrink_list">Thu nhỏ danh sách</string>
@@ -699,6 +711,7 @@
     <string name="settings_open_now_default_hint">Tìm một loại địa điểm, như cà phê hay pizza, sẽ bắt đầu với bộ lọc Đang mở cửa bật. Tìm theo tên và địa chỉ thì hiện mọi kết quả.</string>
     <string name="settings_open_soon">Gồm cả nơi sắp mở cửa</string>
     <plurals name="settings_open_soon_hint">
+        <item quantity="one">Bộ lọc Đang mở cửa cũng giữ các nơi sẽ mở trong %1$d phút tới.</item>
         <item quantity="other">Bộ lọc Đang mở cửa cũng giữ các nơi sẽ mở trong %1$d phút tới.</item>
     </plurals>
     <string name="mapscreen_more_results">Thêm kết quả</string>
@@ -899,8 +912,8 @@
     <string name="navservice_notif_title_navigating">Đang dẫn đường</string>
     <string name="navservice_notif_title_in_distance">%1$s · %2$s</string>
     <string name="navservice_notif_text_remaining">%1$s · %2$s</string>
-    <string name="navservice_notif_text_faster_saving"> · có lộ trình nhanh hơn %1$s</string>
-    <string name="navservice_notif_text_faster_available"> · có lộ trình nhanh hơn</string>
+    <string name="navservice_notif_text_faster_saving">· có lộ trình nhanh hơn %1$s</string>
+    <string name="navservice_notif_text_faster_available">· có lộ trình nhanh hơn</string>
     <string name="navservice_notif_action_pause">Tạm dừng</string>
     <string name="navservice_notif_action_resume">Tiếp tục</string>
     <string name="navservice_notif_action_end">Kết thúc</string>
@@ -923,7 +936,7 @@
     <string name="update_car_body">Vela được cài theo cách Android Auto chấp nhận. Cài bản cập nhật này tại đây sẽ thay thế cách đó, và xe sẽ ngừng liệt kê Vela cho đến khi bạn cài tệp bằng công cụ đã dùng lần đầu (AAEnabler, King Installer).\n\nHãy lưu tệp và cài theo cách đó để xe tiếp tục hoạt động.</string>
     <string name="update_car_save">Lưu tệp</string>
     <string name="update_car_anyway">Vẫn cập nhật</string>
-    <string name="download_notif_channel">Tải xuống</string>
+    <string name="download_notif_channel">Thông báo trình tải xuống dưới nền</string>
     <string name="download_notif_title">Đang tải %1$s</string>
     <string name="download_label_update">Bản cập nhật Vela</string>
     <string name="download_label_map_data">dữ liệu bản đồ</string>
@@ -939,6 +952,8 @@
     <string name="settings_update_none">Bạn đang dùng phiên bản mới nhất.</string>
     <string name="settings_place_pages">Trang địa điểm</string>
     <plurals name="place_transit_stops">
+        <!-- format -->
+        <item quantity="one">%1$d điểm dừng</item>
         <item quantity="other">%1$d điểm dừng</item>
     </plurals>
     <string name="place_transit_stop_id">Trạm %1$s</string>
@@ -974,6 +989,7 @@
     <string name="transit_notice_to">Đến %1$s</string>
     <string name="transit_notice_to_destination">Đến điểm đến của bạn</string>
     <plurals name="transit_notice_stops_left">
+        <item quantity="one">Còn %d điểm dừng</item>
         <item quantity="other">Còn %d điểm dừng</item>
     </plurals>
     <string name="place_last_available">Lần gần nhất</string>
@@ -1039,7 +1055,7 @@
     <string name="map_parking_clear">Xóa chỗ đỗ</string>
     <string name="map_parking_moved">Đã chuyển chỗ đỗ đến đây</string>
     <string name="map_import_needs_google">Không mở được danh sách Google Maps được chia sẻ khi Vela chạy không dùng Google.</string>
-    <string name="map_link_needs_google">\"Mở liên kết Google Maps được chia sẻ\" đang tắt trong Cài đặt > Quyền riêng tư.</string>
+    <string name="map_link_needs_google">\"Mở liên kết Google Maps được chia sẻ\" đang tắt trong Cài đặt &gt; Quyền riêng tư.</string>
     <string name="map_link_unreadable">Không mở được liên kết đó.</string>
     <string name="settings_performance">Hiệu năng</string>
     <string name="settings_hub_performance_sub">Những gì được tải trước, cách vẽ bản đồ</string>
@@ -1096,6 +1112,7 @@
     <string name="list_export">Xuất danh sách này</string>
     <string name="list_delete_title">Xóa %1$s?</string>
     <plurals name="lists_delete_count">
+        <item quantity="one">Xóa %d danh sách?</item>
         <item quantity="other">Xóa %d danh sách?</item>
     </plurals>
     <string name="list_reorder">Kéo để sắp xếp lại</string>
@@ -1109,6 +1126,7 @@
     <string name="place_icon_title">Biểu tượng bản đồ cho %1$s</string>
     <string name="place_icon_default">Dùng biểu tượng của danh sách</string>
     <plurals name="map_save_list">
+        <item quantity="one">Lưu danh sách · %1$d địa điểm</item>
         <item quantity="other">Lưu danh sách · %1$d địa điểm</item>
     </plurals>
     <string name="map_save_mymap">Lưu bản đồ</string>
@@ -1164,27 +1182,33 @@
     <string name="settings_backup_confirm_title">Thay thế cài đặt của bạn?</string>
     <string name="settings_backup_confirm_ok">Thay thế và khởi động lại</string>
     <plurals name="settings_backup_confirm_text">
+        <item quantity="one">Cài đặt của bạn sẽ trở thành các cài đặt trong tệp (%1$d cài đặt đã lưu). Mọi cài đặt mà tệp để ở mặc định sẽ về mặc định. Sau đó Vela khởi động lại.</item>
         <item quantity="other">Cài đặt của bạn sẽ trở thành các cài đặt trong tệp (%1$d cài đặt đã lưu). Mọi cài đặt mà tệp để ở mặc định sẽ về mặc định. Sau đó Vela khởi động lại.</item>
     </plurals>
     <string name="settings_lists_imported">Đã nhập %1$d danh sách</string>
     <string name="settings_takeout_list_default">Danh sách đã nhập</string>
     <string name="settings_takeout_progress">Đang tra cứu địa điểm %1$d trên %2$d</string>
     <plurals name="settings_takeout_imported">
+        <item quantity="one">Đã nhập %1$d địa điểm vào %2$s.</item>
         <item quantity="other">Đã nhập %1$d địa điểm vào %2$s.</item>
     </plurals>
     <plurals name="settings_takeout_imported_missed">
+        <item quantity="one">Đã nhập %1$d địa điểm vào %2$s. Không tìm thấy %3$d địa điểm.</item>
         <item quantity="other">Đã nhập %1$d địa điểm vào %2$s. Không tìm thấy %3$d địa điểm.</item>
     </plurals>
     <string name="settings_takeout_imported_none">Không tìm thấy địa điểm nào trong danh sách đó, nên chưa tạo %1$s.</string>
     <plurals name="settings_takeout_need_google">
+        <item quantity="one">%1$d địa điểm cần Google để tra cứu.</item>
         <item quantity="other">%1$d địa điểm cần Google để tra cứu.</item>
     </plurals>
     <plurals name="settings_takeout_need_google_none">
+        <item quantity="one">%1$d địa điểm cần Google để tra cứu, nên chưa tạo %2$s.</item>
         <item quantity="other">%1$d địa điểm cần Google để tra cứu, nên chưa tạo %2$s.</item>
     </plurals>
     <string name="settings_takeout_busy">Một danh sách vẫn đang được nhập, hãy chờ nó xong trước.</string>
     <string name="settings_takeout_notice">địa điểm cho %1$s</string>
     <plurals name="settings_takeout_stopped">
+        <item quantity="one">Đã dừng nhập. Giữ %1$d địa điểm trong %2$s.</item>
         <item quantity="other">Đã dừng nhập. Giữ %1$d địa điểm trong %2$s.</item>
     </plurals>
     <string name="settings_places_imported">Đã nhập %1$d địa điểm</string>
@@ -1195,6 +1219,7 @@
     <string name="mapvm_export_list_chooser">Xuất danh sách</string>
     <string name="lists_empty_hint">Chưa có danh sách nào. Nhấn Mới để tạo, hoặc lưu một địa điểm từ trang của nó.</string>
     <plurals name="lists_place_count">
+        <item quantity="one">%1$d địa điểm</item>
         <item quantity="other">%1$d địa điểm</item>
     </plurals>
     <string name="navservice_notif_eta">Đến lúc %1$s</string>
@@ -1211,7 +1236,7 @@
     <string name="mapvm_asr_download_failed">Không tải được mô hình giọng nói. Hãy kiểm tra kết nối và thử lại.</string>
     <string name="mapvm_closing_soon">%1$s đóng cửa lúc %2$s và bạn đến khoảng %3$s</string>
     <string name="mapvm_closing_before_arrival">%1$s đóng cửa lúc %2$s, trước khi bạn đến khoảng %3$s</string>
-    <string name="settings_voice_search_model">Vela Voice</string>
+    <string name="settings_voice_search_model">Giọng Vela</string>
     <string name="settings_voice_search_model_hint">Vela Voice biến giọng nói thành tìm kiếm ngay trên điện thoại: không cần ứng dụng khác và không tải gì lên. Tải một lần %1$d MB.</string>
     <string name="settings_voice_search_download">Tải (%1$d MB)</string>
     <string name="settings_voice_search_remove">Xóa</string>
@@ -1226,7 +1251,7 @@
     <string name="settings_asr_active">Đang dùng</string>
     <string name="settings_asr_use">Dùng</string>
     <string name="settings_voice_search_engine_title">Khi bạn chạm vào micro</string>
-    <string name="settings_voice_search_engine_auto">Vela Voice</string>
+    <string name="settings_voice_search_engine_auto">Giọng Vela</string>
     <string name="settings_voice_search_engine_default">Mặc định của Android</string>
     <string name="settings_voice_search_engine_system">Ứng dụng giọng nói khác</string>
     <string name="map_asr_offer_title">Tìm kiếm bằng giọng nói</string>
@@ -1263,7 +1288,7 @@
     <string name="settings_ui_scale">Kích thước giao diện</string>
     <string name="settings_map_look">Kiểu hiển thị bản đồ</string>
     <string name="settings_map_look_liberty">Vela</string>
-    <string name="settings_map_look_bright">Bright</string>
+    <string name="settings_map_look_bright">Tươi tắn</string>
     <string name="settings_map_look_positron">Positron</string>
     <string name="settings_map_look_fiord">Fiord</string>
     <string name="settings_map_look_dark">Đen</string>
@@ -1288,13 +1313,16 @@
     <string name="place_fuel_updated_today">Cập nhật hôm nay</string>
     <string name="place_fuel_updated_yesterday">Cập nhật hôm qua</string>
     <plurals name="place_fuel_updated_days">
+        <item quantity="one">Cập nhật %d ngày trước</item>
         <item quantity="other">Cập nhật %d ngày trước</item>
     </plurals>
     <string name="place_bike_share_station">Trạm xe đạp công cộng</string>
     <plurals name="place_bike_share_bikes">
+        <item quantity="one">%d xe đạp</item>
         <item quantity="other">%d xe đạp</item>
     </plurals>
     <plurals name="place_bike_share_docks">
+        <item quantity="one">%d chỗ trống</item>
         <item quantity="other">%d chỗ trống</item>
     </plurals>
     <string name="place_bike_share_no_rentals">Hiện không cho thuê</string>
@@ -1308,6 +1336,7 @@
     <string name="place_bike_share_own_bike">Xe đạp của bạn</string>
     <string name="place_bike_share_updated_now">Vừa cập nhật</string>
     <plurals name="place_bike_share_updated_min">
+        <item quantity="one">Cập nhật %d phút trước</item>
         <item quantity="other">Cập nhật %d phút trước</item>
     </plurals>
     <string name="map_layers">Lớp bản đồ</string>
@@ -1322,6 +1351,7 @@
     <string name="settings_layers_button">Hiện nút lớp bản đồ</string>
     <string name="settings_layers_button_hint">Nút trên bản đồ để chọn kiểu bản đồ, bật/tắt vệ tinh, giao thông, phương tiện công cộng, xe đạp công cộng, địa hình, tòa nhà 3D và biểu tượng địa điểm, và để mở chế độ lái xe.</string>
     <plurals name="topcard_more_stops">
+        <item quantity="one">+%d điểm dừng nữa</item>
         <item quantity="other">+%d điểm dừng nữa</item>
     </plurals>
     <string name="link_trip_finding">Đang tìm các địa điểm trong chuyến đi này</string>
@@ -1339,6 +1369,7 @@
     <string name="link_trip_start_here">Bắt đầu từ chỗ tôi đang đứng</string>
     <string name="link_trip_fix">Sửa</string>
     <plurals name="link_trip_places_missing">
+        <item quantity="one">Không tìm thấy %1$d địa điểm</item>
         <item quantity="other">Không tìm thấy %1$d địa điểm</item>
     </plurals>
     <string name="settings_places">Địa điểm</string>
@@ -1392,7 +1423,7 @@
     <string name="car_phone_title">Vela đang ở trên màn hình xe của bạn</string>
     <string name="car_phone_show_map">Hiện bản đồ ở đây</string>
     <string name="car_prompt_title">Vela trong xe của bạn</string>
-    <string name="car_prompt_body_not_recorded">Android Auto sẽ không liệt kê Vela như cách nó đang được cài. Cài lại Vela bằng King Installer có thể khắc phục, và Cài đặt > Android Auto hướng dẫn cách làm. %1$s, một ứng dụng thay thế Android Auto miễn phí và mã nguồn mở, cũng có thể hiện Vela trên màn hình xe của bạn.</string>
+    <string name="car_prompt_body_not_recorded">Android Auto sẽ không liệt kê Vela như cách nó đang được cài. Cài lại Vela bằng King Installer có thể khắc phục, và Cài đặt &gt; Android Auto hướng dẫn cách làm. %1$s, một ứng dụng thay thế Android Auto miễn phí và mã nguồn mở, cũng có thể hiện Vela trên màn hình xe của bạn.</string>
     <string name="car_prompt_body_sandboxed">Android Auto sẽ không liệt kê Vela trên điện thoại này. %1$s, một ứng dụng thay thế Android Auto miễn phí và mã nguồn mở, có thể hiện nó trên màn hình xe của bạn.</string>
     <string name="car_prompt_body_no_play">Android Auto không chạy được trên điện thoại này nếu thiếu Google Play services. %1$s, một ứng dụng thay thế Android Auto miễn phí và mã nguồn mở, có thể hiện Vela trên màn hình xe của bạn.</string>
     <string name="car_prompt_open">Chỉ tôi cách làm</string>
@@ -1542,8 +1573,8 @@
     <string name="settings_softkeys_hint">Thu phóng bản đồ bằng hai phím mềm của điện thoại. Chỉ dành cho điện thoại bàn phím.</string>
     <string name="settings_softkeys_calibrate">Hiệu chỉnh phím mềm</string>
     <string name="settings_softkeys_calibrate_hint">Nếu phím mềm không thu phóng được, hãy chạm vào đây rồi nhấn phím mềm trái, sau đó phím mềm phải để Vela học mã phím.</string>
-    <string name="map_zoom_mode_hint">Thu phóng:  ◀ thu nhỏ   ·   phóng to ▶      QUAY LẠI để thoát</string>
-    <string name="map_move_mode_hint">Di chuyển bản đồ:  ◀ ▲ ▼ ▶      QUAY LẠI để thoát</string>
+    <string name="map_zoom_mode_hint">Thu phóng: ◀ thu nhỏ · phóng to ▶ QUAY LẠI để thoát</string>
+    <string name="map_move_mode_hint">Di chuyển bản đồ: ◀ ▲ ▼ ▶ QUAY LẠI để thoát</string>
     <string name="softkey_options">Tùy chọn</string>
     <string name="softkey_search">Tìm kiếm</string>
     <string name="softkey_move_map">Di chuyển bản đồ</string>
@@ -1586,6 +1617,7 @@
     <string name="routing_offer_download">Tải xuống</string>
     <string name="routing_offer_body">Tải đường, địa điểm và bản đồ của vùng này, khoảng %1$s. Tính lại lộ trình nhanh hơn và chỉ đường vẫn hoạt động khi không có sóng. Các bản tải nằm trong Cài đặt, Bản đồ ngoại tuyến.</string>
     <plurals name="exp_chooser_alts">
+        <item quantity="one">%1$d lộ trình khác</item>
         <item quantity="other">%1$d lộ trình khác</item>
     </plurals>
     <string name="exp_chooser_alts_same">Thời gian gần như nhau</string>
@@ -1686,6 +1718,7 @@
     <string name="list_sound_name">Đọc tên của nó</string>
     <string name="bulk_select">Chọn địa điểm</string>
     <plurals name="bulk_selected">
+        <item quantity="one">Đã chọn %1$d</item>
         <item quantity="other">Đã chọn %1$d</item>
     </plurals>
     <string name="bulk_all">Tất cả</string>
@@ -1693,6 +1726,7 @@
     <string name="bulk_new_list">Danh sách mới…</string>
     <string name="bulk_remove">Xóa</string>
     <plurals name="bulk_remove_title">
+        <item quantity="one">Xóa %1$d địa điểm?</item>
         <item quantity="other">Xóa %1$d địa điểm?</item>
     </plurals>
     <string name="bulk_done">Xong việc chọn</string>
@@ -1704,6 +1738,7 @@
     <string name="route_save_keep_stops">Dừng ở những nơi này</string>
     <string name="route_save_keep_stops_hint">Tắt: các điểm dừng chỉ định hình đường đi, và lộ trình được đề xuất cạnh các lộ trình khác cho chuyến đi này.</string>
     <plurals name="saved_route_stops">
+        <item quantity="one">%1$d điểm dừng</item>
         <item quantity="other">%1$d điểm dừng</item>
     </plurals>
     <string name="mapscreen_section_routes">Lộ trình của bạn</string>
@@ -1731,6 +1766,7 @@
     <string name="trip_shortcut_themed">Khớp biểu tượng theo chủ đề</string>
     <string name="settings_theme_amoled_for_dark">Đen AMOLED cho giao diện tối</string>
     <string name="settings_theme_amoled_for_dark_hint">Khi ứng dụng hoặc bản đồ tự chuyển sang tối, theo hệ thống, lúc hoàng hôn hoặc khi lái xe ban đêm, nó dùng màu đen thật thay vì xám đậm.</string>
+    <!-- Fork patches: not in upstream -->
     <string name="settings_mode_motorbike">Xe máy</string>
     <string name="place_mode_motorbike">Xe máy</string>
     <string name="settings_motorbike_title">Tuyến đường xe máy</string>
